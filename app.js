@@ -90,6 +90,29 @@ const COLUMNS = {
   ]
 };
 
+const MOBILE_SCORING_LABELS = {
+  game: "G#",
+  opponent: "VS",
+  goalType: "Type",
+  goal: "G",
+  assist1: "A",
+  assist2: "A",
+  forward1: "F",
+  forward2: "F",
+  forward3: "F",
+  defence1: "D",
+  defence2: "D"
+};
+
+const MOBILE_GOALIE_GAME_LABELS = {
+  game: "G#",
+  opponent: "VS"
+};
+
+function isMobileViewport() {
+  return typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
+}
+
 const GAME_PLAYER_COLS = [
   { key: "player", label: "#" },
   { key: "g", label: "G" },
@@ -300,9 +323,13 @@ function syncSpecialViewsVisibility() {
   const isGoalies = state.activeTab === "goalies";
   const isCoaches = state.activeTab === "coachesCorner";
   const hideStandard = isScoring || isSpecialTeams || isGoalies || isCoaches;
+  const hideSeasonTotalsControlsOnMobile =
+    isMobileViewport() && state.activeTab === "playerSeasonTotals";
 
   const tableWrap = els.tableBody ? els.tableBody.closest(".table-wrap") : null;
-  if (els.controlsRow) els.controlsRow.classList.toggle("hidden", hideStandard);
+  if (els.controlsRow) {
+    els.controlsRow.classList.toggle("hidden", hideStandard || hideSeasonTotalsControlsOnMobile);
+  }
   if (tableWrap) tableWrap.classList.toggle("hidden", hideStandard);
 
   if (scoringContainer) {
@@ -655,6 +682,13 @@ function renderSpecialTeamsView() {
     buildSpecialTeamsMiniTable("TEAM PENALTY KILL STATS", pkRows, "goals-against-theme");
 }
 
+function getColumnHeaderLabel(col, mobileLabelMap) {
+  if (isMobileViewport() && mobileLabelMap && Object.prototype.hasOwnProperty.call(mobileLabelMap, col.key)) {
+    return mobileLabelMap[col.key];
+  }
+  return col.label;
+}
+
 function buildScoringTableHtml({
   title,
   themeClass,
@@ -677,11 +711,12 @@ function buildScoringTableHtml({
 
   const headHtml = cols
     .map((c) => {
+      const label = getColumnHeaderLabel(c, MOBILE_SCORING_LABELS);
       const isSorted = state.sortKey === c.key;
       const arrow = isSorted ? (state.sortAsc ? "▲" : "▼") : "▼";
       const cls = isSorted ? ' class="sorted-col"' : "";
       const arrowStyle = isSorted ? "" : ' style="visibility: hidden;"';
-      return `<th data-key="${escapeHtml(c.key)}" data-col="${escapeHtml(c.key)}"${cls}><span class="th-inner">${escapeHtml(c.label)}<span class="sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
+      return `<th data-key="${escapeHtml(c.key)}" data-col="${escapeHtml(c.key)}"${cls}><span class="th-inner">${escapeHtml(label)}<span class="sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
     })
     .join("");
 
@@ -850,12 +885,13 @@ function buildGoalieGameByGameTableHtml(cols, rawRows, rows) {
 
   const headHtml = cols
     .map((c) => {
+      const label = getColumnHeaderLabel(c, MOBILE_GOALIE_GAME_LABELS);
       const isSorted = state.sortKey === c.key;
       const arrow = isSorted ? (state.sortAsc ? "▲" : "▼") : "▼";
       const cls = isSorted ? ' class="sorted-col"' : "";
       const arrowStyle = isSorted ? "" : ' style="visibility: hidden;"';
       const groupAttr = c.goalieGroup ? ` data-goalie-group="${escapeHtml(c.goalieGroup)}"` : "";
-      return `<th data-key="${escapeHtml(c.key)}" data-col="${escapeHtml(c.key)}"${groupAttr}${cls}><span class="th-inner">${escapeHtml(c.label)}<span class="sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
+      return `<th data-key="${escapeHtml(c.key)}" data-col="${escapeHtml(c.key)}"${groupAttr}${cls}><span class="th-inner">${escapeHtml(label)}<span class="sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
     })
     .join("");
 
@@ -1408,5 +1444,11 @@ if (els.searchInput) {
     renderTable();
   });
 }
+
+window.addEventListener("resize", () => {
+  if (!state.data) return;
+  syncSpecialViewsVisibility();
+  renderTable();
+});
 
 load();

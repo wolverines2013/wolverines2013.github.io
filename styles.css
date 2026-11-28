@@ -1324,18 +1324,68 @@ table.game-subtable {
     font-size: 0.65rem;
   }
 
-  /* Sticky first column for horizontal scrolling */
+  /* Consistent first-column treatment on mobile (no extra colored accent bars when sorting) */
   .table-wrap th:first-child,
-  .table-wrap td:first-child {
+  .table-wrap td:first-child,
+  tbody tr[data-player] td:first-child,
+  tbody tr[data-player="9"] td:first-child,
+  tbody tr[data-player="16"] td:first-child,
+  tbody tr[data-player="26"] td:first-child,
+  tbody tr[data-player="50"] td:first-child,
+  tbody tr[data-player="73"] td:first-child,
+  tbody tr[data-player="91"] td:first-child {
     position: sticky;
     left: 0;
     z-index: 2;
     background-color: var(--navy-card);
+    box-shadow: none;
   }
 
-  .table-wrap thead th:first-child {
+  .table-wrap thead th:first-child,
+  .table-wrap thead th:first-child:hover {
     background-color: var(--navy-dark);
+    color: var(--yellow-bright);
     z-index: 3;
+    box-shadow: none;
+  }
+
+  .table-wrap thead th:first-child.sorted-col,
+  .table-wrap thead th:first-child.sorted-col:hover {
+    background-color: var(--yellow-bright);
+    color: var(--navy-ink);
+  }
+
+  .table-wrap tbody td:first-child.sorted-col {
+    background-color: inherit;
+    color: #ffffff;
+  }
+
+  /* Game Details: remove left/right bars from RESULT column on mobile */
+  tr.game-row[data-result="WIN"] td[data-col="result"],
+  tr.game-row[data-result="TIE"] td[data-col="result"],
+  tr.game-row[data-result="LOSS"] td[data-col="result"] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  /* Goalies Game by Game: remove left/right bars from RESULT column & smaller RESULT/SCORE headers on mobile */
+  table.goalies-game-table tr[data-result="WIN"] td[data-col="result"],
+  table.goalies-game-table tr[data-result="TIE"] td[data-col="result"],
+  table.goalies-game-table tr[data-result="LOSS"] td[data-col="result"] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  table.goalies-game-table th[data-col="result"],
+  table.goalies-game-table th[data-col="score"] {
+    font-size: 0.6rem;
+  }
+
+  /* Scoring: smaller font for "Wolverines on the ice at the time..." banner on mobile */
+  table.scoring-table tr.group-header-row th.ice-group-th,
+  table.scoring-table tr.group-header-row th.ice-group-th:hover {
+    font-size: 0.56rem;
+    letter-spacing: 0.01em;
   }
 
   /* Single-column Coaches' Corner & Scoring grids on phones */
@@ -1352,4 +1402,3 @@ table.game-subtable {
     margin-bottom: 1.5rem;
   }
 }
-```[cite: 16]
