@@ -1275,11 +1275,11 @@ function renderCoachesCornerView() {
       </div>
       <div class="cc-two-col">
         <div class="cc-box cc-highlights-box">
-          <h3 class="cc-box-heading cc-heading-pos">Key Highlights</h3>
+          <h3 class="cc-box-heading cc-heading-pos">Key Highlights (What’s Working Well)</h3>
           ${renderBulletList(season.keyHighlights)}
         </div>
         <div class="cc-box cc-improvements-box">
-          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement</h3>
+          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement (Where to Focus)</h3>
           ${renderBulletList(season.pointsOfImprovement)}
         </div>
       </div>
@@ -1312,7 +1312,7 @@ function renderCoachesCornerView() {
             ${renderGameScoringSummary(g.scoringSummary)}
             <div class="cc-two-col cc-game-sections">
               <div class="cc-box">
-                <h4 class="cc-box-heading">Key Points &amp; Coaching Takeaways</h4>
+                <h4 class="cc-box-heading">Key Game Points &amp; Coaching Takeaways</h4>
                 ${renderBulletList(g.keyPointsAndTakeaways)}
               </div>
               <div class="cc-box">
