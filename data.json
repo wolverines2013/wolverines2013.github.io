@@ -9,50 +9,64 @@
       "GoalsFor": 2001822720,
       "GoalsAgainst": 1253697911
     },
-    "gamesPlayed": 11
+    "gamesPlayed": 12
   },
   "kpis": {
-    "record": "5-4-2",
-    "goalsScoredAgainst": "33 - 32",
-    "totalPowerPlayTime": "1:00:39",
-    "powerPlayGoalsScored": "8"
+    "record": "6-4-2",
+    "goalsScoredAgainst": "36 - 32",
+    "totalPowerPlayTime": "1:07:25",
+    "powerPlayGoalsScored": "10"
   },
   "playerSeasonTotals": [
     {
       "player": "10",
-      "gp": 11,
+      "gp": 12,
       "g": 9,
       "a": 4,
       "pts": 13,
       "plusMinus": 1,
       "pim": 14,
-      "sog": 41,
-      "fow": 71,
-      "fol": 87,
-      "fot": 158,
-      "foPct": "44.9%"
+      "sog": 42,
+      "fow": 77,
+      "fol": 91,
+      "fot": 168,
+      "foPct": "45.8%"
     },
     {
       "player": "72",
-      "gp": 11,
+      "gp": 12,
       "g": 6,
-      "a": 3,
-      "pts": 9,
-      "plusMinus": 1,
+      "a": 4,
+      "pts": 10,
+      "plusMinus": 2,
       "pim": 0,
-      "sog": 42,
-      "fow": 106,
-      "fol": 78,
-      "fot": 184,
-      "foPct": "57.6%"
+      "sog": 45,
+      "fow": 113,
+      "fol": 83,
+      "fot": 196,
+      "foPct": "57.7%"
+    },
+    {
+      "player": "6",
+      "gp": 10,
+      "g": 5,
+      "a": 4,
+      "pts": 9,
+      "plusMinus": 0,
+      "pim": 10,
+      "sog": 33,
+      "fow": 39,
+      "fol": 44,
+      "fot": 83,
+      "foPct": "47.0%"
     },
     {
       "player": "50",
-      "gp": 11,
+      "gp": 12,
       "g": 0,
       "a": 9,
       "pts": 9,
-      "plusMinus": -1,
+      "plusMinus": 0,
       "pim": 4,
       "sog": 31,
       "fow": 0,
@@ -61,28 +75,14 @@
       "foPct": "0.0%"
     },
     {
-      "player": "6",
-      "gp": 9,
-      "g": 4,
-      "a": 4,
-      "pts": 8,
-      "plusMinus": 0,
-      "pim": 10,
-      "sog": 28,
-      "fow": 35,
-      "fol": 38,
-      "fot": 73,
-      "foPct": "47.9%"
-    },
-    {
       "player": "11",
-      "gp": 11,
-      "g": 4,
+      "gp": 12,
+      "g": 5,
       "a": 3,
-      "pts": 7,
-      "plusMinus": 5,
+      "pts": 8,
+      "plusMinus": 6,
       "pim": 6,
-      "sog": 20,
+      "sog": 24,
       "fow": 0,
       "fol": 0,
       "fot": 0,
@@ -90,13 +90,13 @@
     },
     {
       "player": "71",
-      "gp": 11,
-      "g": 5,
+      "gp": 12,
+      "g": 6,
       "a": 1,
-      "pts": 6,
+      "pts": 7,
       "plusMinus": 0,
       "pim": 10,
-      "sog": 18,
+      "sog": 19,
       "fow": 0,
       "fol": 0,
       "fot": 0,
@@ -104,11 +104,11 @@
     },
     {
       "player": "91",
-      "gp": 11,
+      "gp": 12,
       "g": 0,
       "a": 5,
       "pts": 5,
-      "plusMinus": 1,
+      "plusMinus": 2,
       "pim": 0,
       "sog": 17,
       "fow": 0,
@@ -118,13 +118,13 @@
     },
     {
       "player": "92",
-      "gp": 11,
+      "gp": 12,
       "g": 3,
       "a": 1,
       "pts": 4,
       "plusMinus": -1,
       "pim": 2,
-      "sog": 19,
+      "sog": 21,
       "fow": 12,
       "fol": 7,
       "fot": 19,
@@ -132,7 +132,7 @@
     },
     {
       "player": "77",
-      "gp": 10,
+      "gp": 11,
       "g": 2,
       "a": 2,
       "pts": 4,
@@ -146,27 +146,41 @@
     },
     {
       "player": "23",
-      "gp": 11,
+      "gp": 12,
       "g": 0,
       "a": 3,
       "pts": 3,
-      "plusMinus": 0,
+      "plusMinus": 1,
       "pim": 4,
-      "sog": 21,
+      "sog": 26,
       "fow": 2,
-      "fol": 3,
-      "fot": 5,
-      "foPct": "40.0%"
+      "fol": 4,
+      "fot": 6,
+      "foPct": "33.3%"
+    },
+    {
+      "player": "17",
+      "gp": 12,
+      "g": 0,
+      "a": 2,
+      "pts": 2,
+      "plusMinus": -4,
+      "pim": 4,
+      "sog": 19,
+      "fow": 0,
+      "fol": 0,
+      "fot": 0,
+      "foPct": "0.0%"
     },
     {
       "player": "26",
-      "gp": 11,
+      "gp": 12,
       "g": 0,
       "a": 2,
       "pts": 2,
       "plusMinus": 2,
       "pim": 0,
-      "sog": 13,
+      "sog": 14,
       "fow": 0,
       "fol": 0,
       "fot": 0,
@@ -174,7 +188,7 @@
     },
     {
       "player": "16",
-      "gp": 9,
+      "gp": 10,
       "g": 0,
       "a": 1,
       "pts": 1,
@@ -187,28 +201,14 @@
       "foPct": "0.0%"
     },
     {
-      "player": "17",
-      "gp": 11,
-      "g": 0,
-      "a": 1,
-      "pts": 1,
-      "plusMinus": -4,
-      "pim": 4,
-      "sog": 17,
-      "fow": 0,
-      "fol": 0,
-      "fot": 0,
-      "foPct": "0.0%"
-    },
-    {
       "player": "9",
-      "gp": 9,
+      "gp": 10,
       "g": 0,
       "a": 0,
       "pts": 0,
       "plusMinus": 2,
       "pim": 2,
-      "sog": 8,
+      "sog": 10,
       "fow": 0,
       "fol": 0,
       "fot": 0,
@@ -216,12 +216,12 @@
     },
     {
       "player": "73",
-      "gp": 11,
+      "gp": 12,
       "g": 0,
       "a": 0,
       "pts": 0,
       "plusMinus": -2,
-      "pim": 14,
+      "pim": 16,
       "sog": 17,
       "fow": 0,
       "fol": 0,
@@ -3972,27 +3972,27 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "6",
       "absent": false,
-      "g": 0,
+      "g": 1,
       "a": 0,
-      "pts": 0,
+      "pts": 1,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
-      "fow": 0,
-      "fol": 0,
-      "fot": 0,
-      "foPct": "",
-      "sog1st": 0,
+      "sog": 5,
+      "fow": 4,
+      "fol": 6,
+      "fot": 10,
+      "foPct": "40.0%",
+      "sog1st": 2,
       "sog2nd": 0,
-      "sog3rd": 0,
-      "ppSog": 0
+      "sog3rd": 3,
+      "ppSog": 1
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "10",
       "absent": false,
       "g": 0,
@@ -4000,119 +4000,119 @@
       "pts": 0,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
-      "fow": 0,
-      "fol": 0,
-      "fot": 0,
-      "foPct": "",
+      "sog": 1,
+      "fow": 6,
+      "fol": 4,
+      "fot": 10,
+      "foPct": "60.0%",
       "sog1st": 0,
       "sog2nd": 0,
-      "sog3rd": 0,
+      "sog3rd": 1,
       "ppSog": 0
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "11",
       "absent": false,
-      "g": 0,
+      "g": 1,
       "a": 0,
-      "pts": 0,
-      "plusMinus": 0,
+      "pts": 1,
+      "plusMinus": 1,
       "pim": 0,
-      "sog": 0,
+      "sog": 4,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
-      "sog2nd": 0,
-      "sog3rd": 0,
+      "sog2nd": 2,
+      "sog3rd": 2,
       "ppSog": 0
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "17",
       "absent": false,
       "g": 0,
-      "a": 0,
-      "pts": 0,
+      "a": 1,
+      "pts": 1,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
+      "sog": 2,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
-      "sog2nd": 0,
+      "sog2nd": 2,
       "sog3rd": 0,
       "ppSog": 0
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "23",
       "absent": false,
       "g": 0,
       "a": 0,
       "pts": 0,
-      "plusMinus": 0,
+      "plusMinus": 1,
       "pim": 0,
-      "sog": 0,
+      "sog": 5,
       "fow": 0,
-      "fol": 0,
-      "fot": 0,
-      "foPct": "",
-      "sog1st": 0,
-      "sog2nd": 0,
-      "sog3rd": 0,
-      "ppSog": 0
+      "fol": 1,
+      "fot": 1,
+      "foPct": "0.0%",
+      "sog1st": 1,
+      "sog2nd": 2,
+      "sog3rd": 2,
+      "ppSog": 1
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "71",
       "absent": false,
-      "g": 0,
+      "g": 1,
       "a": 0,
-      "pts": 0,
+      "pts": 1,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
+      "sog": 1,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
-      "sog3rd": 0,
-      "ppSog": 0
+      "sog3rd": 1,
+      "ppSog": 1
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "72",
       "absent": false,
       "g": 0,
-      "a": 0,
-      "pts": 0,
-      "plusMinus": 0,
+      "a": 1,
+      "pts": 1,
+      "plusMinus": 1,
       "pim": 0,
-      "sog": 0,
-      "fow": 0,
-      "fol": 0,
-      "fot": 0,
-      "foPct": "",
+      "sog": 3,
+      "fow": 7,
+      "fol": 5,
+      "fot": 12,
+      "foPct": "58.3%",
       "sog1st": 0,
       "sog2nd": 0,
-      "sog3rd": 0,
-      "ppSog": 0
+      "sog3rd": 3,
+      "ppSog": 1
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "77",
       "absent": false,
       "g": 0,
@@ -4124,7 +4124,7 @@
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
       "sog3rd": 0,
@@ -4132,7 +4132,7 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "92",
       "absent": false,
       "g": 0,
@@ -4140,19 +4140,19 @@
       "pts": 0,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
+      "sog": 2,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
-      "sog1st": 0,
-      "sog2nd": 0,
+      "foPct": "0.0%",
+      "sog1st": 1,
+      "sog2nd": 1,
       "sog3rd": 0,
       "ppSog": 0
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "9",
       "absent": false,
       "g": 0,
@@ -4160,19 +4160,19 @@
       "pts": 0,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
+      "sog": 2,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
-      "sog3rd": 0,
-      "ppSog": 0
+      "sog3rd": 2,
+      "ppSog": 2
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "16",
       "absent": false,
       "g": 0,
@@ -4184,7 +4184,7 @@
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
       "sog3rd": 0,
@@ -4192,7 +4192,7 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "26",
       "absent": false,
       "g": 0,
@@ -4200,31 +4200,31 @@
       "pts": 0,
       "plusMinus": 0,
       "pim": 0,
-      "sog": 0,
+      "sog": 1,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
-      "sog2nd": 0,
+      "sog2nd": 1,
       "sog3rd": 0,
       "ppSog": 0
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "50",
       "absent": false,
       "g": 0,
       "a": 0,
       "pts": 0,
-      "plusMinus": 0,
+      "plusMinus": 1,
       "pim": 0,
       "sog": 0,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
       "sog3rd": 0,
@@ -4232,19 +4232,19 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "73",
       "absent": false,
       "g": 0,
       "a": 0,
       "pts": 0,
       "plusMinus": 0,
-      "pim": 0,
+      "pim": 2,
       "sog": 0,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
       "sog3rd": 0,
@@ -4252,19 +4252,19 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "91",
       "absent": false,
       "g": 0,
       "a": 0,
       "pts": 0,
-      "plusMinus": 0,
+      "plusMinus": 1,
       "pim": 0,
       "sog": 0,
       "fow": 0,
       "fol": 0,
       "fot": 0,
-      "foPct": "",
+      "foPct": "0.0%",
       "sog1st": 0,
       "sog2nd": 0,
       "sog3rd": 0,
@@ -4272,7 +4272,7 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "30",
       "absent": false,
       "g": 0,
@@ -4292,7 +4292,7 @@
     },
     {
       "game": "12",
-      "opponent": "12",
+      "opponent": "DRAGONS",
       "player": "33",
       "absent": false,
       "g": 0,
@@ -12220,6 +12220,45 @@
       "forward3": "71",
       "defence1": "50",
       "defence2": "91"
+    },
+    {
+      "game": "12",
+      "opponent": "DRAGONS",
+      "goalType": "Even",
+      "goal": "11",
+      "assist1": "72",
+      "assist2": "",
+      "forward1": "11",
+      "forward2": "23",
+      "forward3": "72",
+      "defence1": "50",
+      "defence2": "91"
+    },
+    {
+      "game": "12",
+      "opponent": "DRAGONS",
+      "goalType": "Power-Play",
+      "goal": "6",
+      "assist1": "",
+      "assist2": "",
+      "forward1": "6",
+      "forward2": "17",
+      "forward3": "71",
+      "defence1": "9",
+      "defence2": "73"
+    },
+    {
+      "game": "12",
+      "opponent": "DRAGONS",
+      "goalType": "Power-Play",
+      "goal": "71",
+      "assist1": "17",
+      "assist2": "",
+      "forward1": "10",
+      "forward2": "17",
+      "forward3": "71",
+      "defence1": "9",
+      "defence2": "73"
     }
   ],
   "goalsAgainst": [
@@ -12876,6 +12915,36 @@
       "situation": "Even"
     },
     {
+      "direction": "Goal For",
+      "game": "12",
+      "opponent": "DRAGONS",
+      "period": "",
+      "time": "",
+      "player": "11",
+      "assists": "72",
+      "situation": "Even"
+    },
+    {
+      "direction": "Goal For",
+      "game": "12",
+      "opponent": "DRAGONS",
+      "period": "",
+      "time": "",
+      "player": "6",
+      "assists": "",
+      "situation": "Power-Play"
+    },
+    {
+      "direction": "Goal For",
+      "game": "12",
+      "opponent": "DRAGONS",
+      "period": "",
+      "time": "",
+      "player": "71",
+      "assists": "17",
+      "situation": "Power-Play"
+    },
+    {
       "direction": "Goal Against",
       "game": "1",
       "opponent": "DRAGONS",
@@ -13200,29 +13269,29 @@
     "powerPlay": [
       {
         "label": "Power Play Minutes:",
-        "value": "1:00:39"
+        "value": "1:07:25"
       },
       {
         "label": "Power Play Shots:",
-        "value": "66"
+        "value": "72"
       },
       {
         "label": "Power Play Goals:",
-        "value": "8"
+        "value": "10"
       },
       {
         "label": "Avg Minutes per PP Goal Scored:",
-        "value": "7.6"
+        "value": "6.7"
       },
       {
         "label": "Power Play Shots per Minute:",
-        "value": "1.09"
+        "value": "1.07"
       }
     ],
     "penaltyKill": [
       {
         "label": "Penalty Kill Minutes:",
-        "value": "0:39:51"
+        "value": "0:41:51"
       },
       {
         "label": "Penalty Kill Goals Against:",
@@ -13230,7 +13299,7 @@
       },
       {
         "label": "Avg Minutes per PK Goal Against:",
-        "value": "5.0"
+        "value": "5.2"
       }
     ]
   },
@@ -13245,10 +13314,10 @@
     },
     {
       "goalie": "33",
-      "gp": 6,
-      "sv": 113,
+      "gp": 7,
+      "sv": 132,
       "ga": 16,
-      "svPct": ".876"
+      "svPct": ".892"
     }
   ],
   "goalieGameByGame": [
@@ -13394,6 +13463,19 @@
       "g33Sv": "12",
       "g33Ga": "3",
       "g33SvPct": ".800"
+    },
+    {
+      "game": "12",
+      "opponent": "DRAGONS",
+      "result": "WIN",
+      "results": "WIN",
+      "score": "3 - 0",
+      "g30Sv": "",
+      "g30Ga": "",
+      "g30SvPct": "",
+      "g33Sv": "19",
+      "g33Ga": "0",
+      "g33SvPct": "1.000"
     }
   ],
   "summary": [
@@ -13495,24 +13577,92 @@
       "faceoffs": "21 - 26",
       "shotsDiff": "-3",
       "foDiff": "-5"
+    },
+    {
+      "game": "12",
+      "opponent": "DRAGONS",
+      "result": "3 - 0",
+      "shots": "26 - 19",
+      "faceoffs": "17 - 16",
+      "shotsDiff": "+7",
+      "foDiff": "+1"
     }
   ],
   "coachesCorner": {
     "seasonAnalysis": {
       "keyHighlights": [
-        "Current record stands at 5-4-2 with 33 - 32 (GF - GA) across 11 tracked games.",
-        "Power-play unit has logged 1:00:39 of PP time with 8 PP goals for.",
-        "Top offensive producers so far: #10 (13 PTS: 9G, 4A), #72 (9 PTS: 6G, 3A), #50 (9 PTS: 0G, 9A).",
+        "Current record stands at 6-4-2 with 36 - 32 (GF - GA) across 12 tracked games.",
+        "Power-play unit has logged 1:07:25 of PP time with 10 PP goals for.",
+        "Top offensive producers so far: #10 (13 PTS: 9G, 4A), #72 (10 PTS: 6G, 4A), #6 (9 PTS: 5G, 4A).",
         "Averaging a +7.7 shot differential per game.",
         "Averaging a +1.2 faceoff differential per game."
       ],
       "pointsOfImprovement": [
-        "Slow starts appeared in 7 games (lowest shot output in the 1st period).",
+        "Slow starts appeared in 8 games (lowest shot output in the 1st period).",
         "Cut down defensive leaks (3 games with 4+ GA; 0 PP goals against)."
       ],
-      "_hash": "bdb17a74421f9ea0fb06424c2486cf7582c276807cfa065d7bf452a2c404829d"
+      "_hash": "5fc5a01a2425a43072d32b903452a4ba2bdfa4dadcd9adb7067d5f10774407bc"
     },
     "games": [
+      {
+        "game": "12",
+        "opponent": "DRAGONS",
+        "result": "WIN",
+        "score": "3 - 0",
+        "scoringSummary": {
+          "goalsFor": [
+            {
+              "goalType": "Even",
+              "goal": "#11",
+              "assists": [
+                "#72"
+              ],
+              "onIce": [
+                "#11",
+                "#23",
+                "#72",
+                "#50",
+                "#91"
+              ]
+            },
+            {
+              "goalType": "Power-Play",
+              "goal": "#6",
+              "assists": [],
+              "onIce": [
+                "#6",
+                "#17",
+                "#71",
+                "#9",
+                "#73"
+              ]
+            },
+            {
+              "goalType": "Power-Play",
+              "goal": "#71",
+              "assists": [
+                "#17"
+              ],
+              "onIce": [
+                "#10",
+                "#17",
+                "#71",
+                "#9",
+                "#73"
+              ]
+            }
+          ],
+          "goalsAgainst": []
+        },
+        "keyPointsAndTakeaways": [
+          "Generated a decisive shot advantage (26 - 19, +7 SOG diff) in a WIN (3 - 0).",
+          "Goalie #33 stopped 19 of 19 shots (0 GA) (1.000 SV%)."
+        ],
+        "practiceAndTacticalFocus": [
+          "Address slow starts\u20141st-period shots (4) trailed later periods (8 in 2nd, 14 in 3rd); focus on early pace and first-shift execution."
+        ],
+        "_hash": "9856f17fb914a1d3bbe6577b85c62396d2339fdcfc256cd070dd3b1fce84161b"
+      },
       {
         "game": "11",
         "opponent": "SPITFIRES",
