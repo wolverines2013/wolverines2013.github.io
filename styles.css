@@ -144,6 +144,23 @@ img.team-logo {
   font-weight: 700;
 }
 
+.cc-tab-inner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+.cc-tab-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+  max-width: 16px;
+  max-height: 16px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .controls-row {
   display: flex;
   justify-content: space-between;
@@ -754,21 +771,18 @@ table.goalies-game-table tr[data-result="WIN"] td[data-col="result"] {
   background-color: rgba(34, 197, 94, 0.16);
   color: #86efac;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #22c55e, inset -3px 0 0 #22c55e;
 }
 
 table.goalies-game-table tr[data-result="TIE"] td[data-col="result"] {
   background-color: rgba(250, 204, 21, 0.16);
   color: var(--yellow-bright);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--yellow-bright), inset -3px 0 0 var(--yellow-bright);
 }
 
 table.goalies-game-table tr[data-result="LOSS"] td[data-col="result"] {
   background-color: rgba(239, 68, 68, 0.17);
   color: #fca5a5;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #ef4444, inset -3px 0 0 #ef4444;
 }
 
 tr.game-row {
@@ -793,21 +807,18 @@ tr.game-row[data-result="WIN"] td[data-col="result"] {
   background-color: rgba(34, 197, 94, 0.16);
   color: #86efac;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #22c55e, inset -3px 0 0 #22c55e;
 }
 
 tr.game-row[data-result="TIE"] td[data-col="result"] {
   background-color: rgba(250, 204, 21, 0.16);
   color: var(--yellow-bright);
   font-weight: 700;
-  box-shadow: inset 3px 0 0 var(--yellow-bright), inset -3px 0 0 var(--yellow-bright);
 }
 
 tr.game-row[data-result="LOSS"] td[data-col="result"] {
   background-color: rgba(239, 68, 68, 0.17);
   color: #fca5a5;
   font-weight: 700;
-  box-shadow: inset 3px 0 0 #ef4444, inset -3px 0 0 #ef4444;
 }
 
 tr.game-row:hover {
@@ -960,7 +971,7 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
 .cc-game-card {
   background: var(--navy-card);
   border: 1px solid var(--border);
-  border-top: 4px solid #38bdf8;
+  border-top: 4px solid var(--yellow-bright);
   border-radius: var(--radius);
   padding: 1.25rem;
 }
@@ -975,13 +986,30 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   margin-bottom: 0.95rem;
 }
 
+.cc-section-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+}
+
+.cc-title-icon {
+  display: block;
+  width: 24px;
+  height: 24px;
+  max-width: 24px;
+  max-height: 24px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+
 .cc-section-title {
   margin: 0;
   font-size: 1.05rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #38bdf8;
+  color: var(--yellow-bright);
 }
 
 .cc-two-col {
@@ -1010,8 +1038,10 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   color: #4ade80;
 }
 
-.cc-heading-focus {
-  color: var(--yellow-bright);
+.cc-heading-focus,
+.cc-heading-takeaways,
+.cc-heading-practice {
+  color: #38bdf8;
 }
 
 .cc-list {
@@ -1350,6 +1380,13 @@ body.gate-locked > :not(#access-gate-overlay) {
     font-size: 0.82rem;
   }
 
+  .cc-tab-icon {
+    width: 14px;
+    height: 14px;
+    max-width: 14px;
+    max-height: 14px;
+  }
+
   .controls-row {
     gap: 0.5rem;
     margin-bottom: 0.75rem;
@@ -1423,6 +1460,18 @@ body.gate-locked > :not(#access-gate-overlay) {
     box-shadow: none;
   }
 
+  table.goalies-season-table tbody tr td:first-child {
+    background-color: transparent;
+  }
+
+  table.goalies-season-table tbody tr:nth-child(even) td:first-child {
+    background-color: rgba(5, 19, 56, 0.35);
+  }
+
+  table.goalies-season-table tbody tr:hover td:first-child {
+    background-color: rgba(253, 185, 19, 0.14);
+  }
+
   .table-wrap thead th:first-child,
   .table-wrap thead th:first-child:hover {
     background-color: var(--navy-dark);
@@ -1446,14 +1495,12 @@ body.gate-locked > :not(#access-gate-overlay) {
   tr.game-row[data-result="TIE"] td[data-col="result"],
   tr.game-row[data-result="LOSS"] td[data-col="result"] {
     background-color: transparent;
-    box-shadow: none;
   }
 
   table.goalies-game-table tr[data-result="WIN"] td[data-col="result"],
   table.goalies-game-table tr[data-result="TIE"] td[data-col="result"],
   table.goalies-game-table tr[data-result="LOSS"] td[data-col="result"] {
     background-color: transparent;
-    box-shadow: none;
   }
 
   table.goalies-game-table th[data-col="result"],
@@ -1472,10 +1519,21 @@ body.gate-locked > :not(#access-gate-overlay) {
     justify-content: center;
   }
 
-  .cc-section-title {
+  .cc-section-title-wrap {
     width: 100%;
+    gap: 0.4rem;
+  }
+
+  .cc-title-icon {
+    width: 20px;
+    height: 20px;
+    max-width: 20px;
+    max-height: 20px;
+  }
+
+  .cc-section-title {
     text-align: center;
-    color: #38bdf8;
+    color: var(--yellow-bright);
   }
 
   .cc-two-col,

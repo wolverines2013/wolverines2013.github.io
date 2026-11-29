@@ -270,6 +270,20 @@ let goaliesContainer = null;
 let coachesCornerContainer = null;
 let accessGateOverlay = null;
 
+function decorateCoachesCornerTabButton() {
+  const ccBtn = els.tabButtons.find((b) => b.dataset.tab === "coachesCorner");
+  if (!ccBtn) return;
+
+  const labelText = (ccBtn.textContent || "Coach's Corner").trim();
+  ccBtn.classList.add("cc-tab-btn");
+  ccBtn.innerHTML = `
+    <span class="cc-tab-inner">
+      <img src="/images/glass-of-milk.png" alt="" class="cc-tab-icon cc-tab-icon-left" aria-hidden="true" />
+      <span class="cc-tab-label">${escapeHtml(labelText)}</span>
+      <img src="/images/honey-pot.png" alt="" class="cc-tab-icon cc-tab-icon-right" aria-hidden="true" />
+    </span>`;
+}
+
 function base64ToBytes(b64) {
   const bin = atob(String(b64).trim());
   const out = new Uint8Array(bin.length);
@@ -1173,6 +1187,15 @@ function renderBulletList(items) {
   return `<ul class="cc-list">${arr.map((txt) => `<li>${escapeHtml(txt)}</li>`).join("")}</ul>`;
 }
 
+function renderCoachesCornerSectionTitle(titleText) {
+  return `
+    <div class="cc-section-title-wrap">
+      <img src="/images/glass-of-milk.png" alt="" class="cc-title-icon cc-title-icon-left" aria-hidden="true" />
+      <h2 class="cc-section-title">${escapeHtml(titleText)}</h2>
+      <img src="/images/honey-pot.png" alt="" class="cc-title-icon cc-title-icon-right" aria-hidden="true" />
+    </div>`;
+}
+
 function renderGameScoringSummary(scoringSummary) {
   const gf = Array.isArray(scoringSummary?.goalsFor) ? scoringSummary.goalsFor : [];
   const ga = Array.isArray(scoringSummary?.goalsAgainst) ? scoringSummary.goalsAgainst : [];
@@ -1248,7 +1271,7 @@ function renderCoachesCornerView() {
   const seasonHtml = `
     <section class="cc-season-panel">
       <div class="cc-panel-header">
-        <h2 class="cc-section-title">Season Analysis</h2>
+        ${renderCoachesCornerSectionTitle("Season Analysis")}
       </div>
       <div class="cc-two-col">
         <div class="cc-box cc-highlights-box">
@@ -1288,12 +1311,12 @@ function renderCoachesCornerView() {
             </div>
             ${renderGameScoringSummary(g.scoringSummary)}
             <div class="cc-two-col cc-game-sections">
-              <div class="cc-box">
-                <h4 class="cc-box-heading">Key Game Points &amp; Coaching Takeaways</h4>
+              <div class="cc-box cc-takeaways-box">
+                <h4 class="cc-box-heading cc-heading-takeaways">Key Points &amp; Coaching Takeaways</h4>
                 ${renderBulletList(g.keyPointsAndTakeaways)}
               </div>
-              <div class="cc-box">
-                <h4 class="cc-box-heading">Practice &amp; Tactical Focus</h4>
+              <div class="cc-box cc-practice-box">
+                <h4 class="cc-box-heading cc-heading-practice">Practice &amp; Tactical Focus</h4>
                 ${renderBulletList(g.practiceAndTacticalFocus)}
               </div>
             </div>
@@ -1306,7 +1329,7 @@ function renderCoachesCornerView() {
     ${seasonHtml}
     <section class="cc-games-panel">
       <div class="cc-games-bar">
-        <h2 class="cc-section-title">Game-by-Game Analysis</h2>
+        ${renderCoachesCornerSectionTitle("Game-by-Game Analysis")}
       </div>
       <div class="cc-games-list">${gamesHtml}</div>
     </section>`;
@@ -1592,4 +1615,5 @@ window.addEventListener("resize", () => {
   renderTable();
 });
 
+decorateCoachesCornerTabButton();
 load();
