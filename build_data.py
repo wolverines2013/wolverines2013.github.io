@@ -1,7 +1,9 @@
+import base64
 import hashlib
 import json
 import os
 import re
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 
@@ -15,6 +17,7 @@ except ImportError:
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
 DEFAULT_SPREADSHEET_ID = "1nphcd9x5l2sfj-qkDfNCkHUD4QWWeIhLTtjixmUGe1M"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
+ENCRYPTION_ITERATIONS = 250000
 
 SHEET_TABS = {
     "PlayerStats": 2056733764,
@@ -120,6 +123,47 @@ def parse_game_result_and_score(raw_result):
     return "", trimmed
 
 
+def encrypt_payload(payload_obj, access_code):
+    salt = os.urandom(16)
+    iv = os.urandom(12)
+    key = hashlib.pbkdf2_hmac(
+        "sha256",
+        access_code.encode("utf-8"),
+        salt,
+        ENCRYPTION_ITERATIONS,
+        dklen=32,
+    )
+    plaintext = json.dumps(payload_obj, ensure_ascii=False).encode("utf-8")
+    ciphertext = AESGCM(key).encrypt(iv, plaintext, None)
+    return {
+        "encrypted": True,
+        "v": 1,
+        "kdf": "PBKDF2-SHA256",
+        "iter": ENCRYPTION_ITERATIONS,
+        "salt": base64.b64encode(salt).decode("ascii"),
+        "iv": base64.b64encode(iv).decode("ascii"),
+        "ciphertext": base64.b64encode(ciphertext).decode("ascii"),
+    }
+
+
+def decrypt_payload(envelope, access_code):
+    if not isinstance(envelope, dict) or not envelope.get("encrypted"):
+        return envelope
+    salt = base64.b64decode(envelope["salt"])
+    iv = base64.b64decode(envelope["iv"])
+    ciphertext = base64.b64decode(envelope["ciphertext"])
+    iterations = int(envelope.get("iter") or ENCRYPTION_ITERATIONS)
+    key = hashlib.pbkdf2_hmac(
+        "sha256",
+        access_code.encode("utf-8"),
+        salt,
+        iterations,
+        dklen=32,
+    )
+    plaintext = AESGCM(key).decrypt(iv, ciphertext, None)
+    return json.loads(plaintext.decode("utf-8"))
+
+
 def compute_kpis(team_stats_rows, goals_for_rows, goals_against_rows):
     record = get_cell(team_stats_rows, 37, "B") or "-"
     goals_for_count = count_non_empty_col_a_from_a2(goals_for_rows)
@@ -189,7 +233,6 @@ def rows_to_dicts(rows):
 
 
 def parse_player_stats_tab(rows):
-    """PlayerStats -> Season Totals (F/D in col F), Goalie Season Totals, Game Details, and Goalies."""
     agg = {}
     player_order = []
 
@@ -362,7 +405,6 @@ def parse_player_stats_tab(rows):
 
 
 def parse_team_stats_tab(rows):
-    """TeamStats -> Special Teams (PP rows 41-45, PK rows 49-51) and Summary (up to row 35 where Col C has a value)."""
     capped_rows = (rows or [])[:35]
     headers = [str(h).strip() for h in capped_rows[0]] if len(capped_rows) >= 2 else []
     summary = []
@@ -415,7 +457,6 @@ def parse_team_stats_tab(rows):
 
 
 def parse_goals_for_tab(rows):
-    """GoalsFor -> A: GAME, B: OPPONENT, C: GOAL TYPE, D: GOAL, E: ASSIST, F: ASSIST, G-I: FORWARD, J-K: DEFENCE."""
     goals_for = []
     if not rows or len(rows) <= 1:
         return goals_for
@@ -456,7 +497,6 @@ def parse_goals_for_tab(rows):
 
 
 def parse_goals_against_tab(rows):
-    """GoalsAgainst -> A: GAME, B: OPPONENT, C: GOAL TYPE; D-F empty; G-I: FORWARD, J-K: DEFENCE."""
     goals_against = []
     if not rows or len(rows) <= 1:
         return goals_against
@@ -491,7 +531,6 @@ def parse_goals_against_tab(rows):
 
 
 def parse_scoring_tabs(goals_for_list, goals_against_list):
-    """Combined list kept for backward compatibility if referenced anywhere."""
     scoring = []
     for gf in goals_for_list:
         assists = ", ".join([x for x in (gf.get("assist1"), gf.get("assist2")) if x])
@@ -520,7 +559,6 @@ def parse_scoring_tabs(goals_for_list, goals_against_list):
 
 
 def build_goalies_game_by_game(summary, goalie_by_game=None):
-    """Build Game by Game rows (10 cols) with per-goalie V, W, X data from PlayerStats."""
     by_game = goalie_by_game or {}
     goalie_game_by_game = []
     for row in summary or []:
@@ -800,12 +838,19 @@ def _payload_hash(obj):
     return hashlib.sha256(raw).hexdigest()
 
 
-def _load_existing_coaches_corner():
+def _load_existing_coaches_corner(access_code=""):
     if not os.path.exists("data.json"):
         return {}, {}
     try:
         with open("data.json", "r", encoding="utf-8") as f:
-            existing = json.load(f)
+            raw_obj = json.load(f)
+        if isinstance(raw_obj, dict) and raw_obj.get("encrypted"):
+            if not access_code:
+                return {}, {}
+            existing = decrypt_payload(raw_obj, access_code)
+        else:
+            existing = raw_obj
+
         cc = existing.get("coachesCorner") or {}
         game_cache = {}
         for g in cc.get("games") or []:
@@ -836,7 +881,6 @@ def _polish_with_gemini(client, model_name, prompt):
     txt = (getattr(resp, "text", None) or "").strip()
     if not txt:
         raise ValueError("Empty response from Gemini")
-    # Strip markdown code fences if present
     txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt, flags=re.IGNORECASE | re.DOTALL).strip()
     return json.loads(txt)
 
@@ -851,6 +895,7 @@ def build_coaches_corner(
     goalie_season_totals,
     goalie_game_by_game,
     special_teams,
+    access_code="",
 ):
     gf_by_game = {}
     for row in goals_for or []:
@@ -879,7 +924,7 @@ def build_coaches_corner(
         if gk:
             goalie_gb_by_game[gk] = row
 
-    prev_season, prev_games = _load_existing_coaches_corner()
+    prev_season, prev_games = _load_existing_coaches_corner(access_code=access_code)
 
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     model_name = (os.environ.get("GEMINI_MODEL") or DEFAULT_GEMINI_MODEL).strip()
@@ -1048,10 +1093,10 @@ def build_coaches_corner(
         }
 
     def _game_sort_key(item):
-            gk = normalize_game_key(item.get("game", ""))
-            if gk.isdigit():
-                return (0, int(gk))
-            return (1, gk)
+        gk = normalize_game_key(item.get("game", ""))
+        if gk.isdigit():
+            return (0, int(gk))
+        return (1, gk)
 
     games_out.sort(key=_game_sort_key, reverse=True)
 
@@ -1063,6 +1108,7 @@ def build_coaches_corner(
 
 def main():
     spreadsheet_id = os.environ.get("SPREADSHEET_ID") or DEFAULT_SPREADSHEET_ID
+    access_code = (os.environ.get("SITE_ACCESS_CODE") or "").strip()
     tabs = fetch_all_tabs(spreadsheet_id, TAB_NAMES)
 
     player_season_totals, goalie_season_totals, game_details, goalies, goalie_by_game = parse_player_stats_tab(
@@ -1088,6 +1134,7 @@ def main():
         goalie_season_totals=goalie_season_totals,
         goalie_game_by_game=goalie_game_by_game,
         special_teams=special_teams,
+        access_code=access_code,
     )
 
     payload = {
@@ -1112,13 +1159,16 @@ def main():
         "coachesCorner": coaches_corner,
     }
 
+    output_obj = encrypt_payload(payload, access_code) if access_code else payload
+
     with open("data.json", "w", encoding="utf-8") as f:
-        json.dump(payload, f, indent=2)
+        json.dump(output_obj, f, indent=2)
 
     matched_g33 = sum(1 for r in goalie_game_by_game if r.get("g33Sv") != "")
     matched_g30 = sum(1 for r in goalie_game_by_game if r.get("g30Sv") != "")
+    mode_label = "encrypted" if access_code else "unencrypted"
     print(
-        f"Wrote data.json: {len(player_season_totals)} players, {len(game_details)} game detail rows, "
+        f"Wrote data.json ({mode_label}): {len(player_season_totals)} players, {len(game_details)} game detail rows, "
         f"{len(goals_for)} goals for, {len(goals_against)} goals against, "
         f"{len(goalies)} goalies, {len(summary)} summary rows "
         f"(goalie game rows: #30={matched_g30}, #33={matched_g33})."

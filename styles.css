@@ -452,7 +452,6 @@ table.special-teams-mini-table td.st-empty-cell {
   color: var(--muted);
 }
 
-/* Top table: every row uses the lighter green tint from Goals For */
 table.special-teams-mini-table.goals-for-theme tbody tr,
 table.special-teams-mini-table.goals-for-theme tbody tr:nth-child(even) {
   background-color: rgba(34, 197, 94, 0.22);
@@ -462,7 +461,6 @@ table.special-teams-mini-table.goals-for-theme tbody tr:hover {
   background-color: rgba(34, 197, 94, 0.32);
 }
 
-/* Bottom table: every row uses the lighter red tint from Goals Against */
 table.special-teams-mini-table.goals-against-theme tbody tr,
 table.special-teams-mini-table.goals-against-theme tbody tr:nth-child(even) {
   background-color: rgba(248, 113, 113, 0.24);
@@ -532,7 +530,6 @@ table.scoring-table td {
   padding: 0.62rem 0.58rem;
 }
 
-/* Bold GOAL column and vertical dividers around GOAL + ASSISTs on Goals For */
 table.scoring-table.goals-for-theme th[data-col="goal"],
 table.scoring-table.goals-for-theme td[data-col="goal"] {
   font-weight: 800;
@@ -548,7 +545,6 @@ table.scoring-table.goals-for-theme td[data-col="goal"] {
   color: #ffffff;
 }
 
-/* Green-themed rows for Goals For */
 table.scoring-table.goals-for-theme tbody tr {
   background-color: rgba(34, 197, 94, 0.14);
 }
@@ -561,7 +557,6 @@ table.scoring-table.goals-for-theme tbody tr:hover {
   background-color: rgba(34, 197, 94, 0.32);
 }
 
-/* Light red-themed rows for Goals Against */
 table.scoring-table.goals-against-theme tbody tr {
   background-color: rgba(248, 113, 113, 0.16);
 }
@@ -574,7 +569,6 @@ table.scoring-table.goals-against-theme tbody tr:hover {
   background-color: rgba(248, 113, 113, 0.34);
 }
 
-/* Group headers above last 5 columns */
 table.scoring-table tr.group-header-row th {
   padding: 0.45rem 0.55rem;
   font-size: 0.74rem;
@@ -747,7 +741,6 @@ table.goalies-game-table td[data-col="g33Sv"] {
   border-left: 2.5px solid var(--navy-main);
 }
 
-/* Goalies Game by Game: remove row tint, keep RESULT text color and left/right bars */
 table.goalies-game-table tr[data-result="WIN"],
 table.goalies-game-table tr[data-result="WIN"]:nth-child(even),
 table.goalies-game-table tr[data-result="TIE"],
@@ -787,7 +780,6 @@ tr.game-row td {
   font-weight: 700;
 }
 
-/* Game Details: remove row tint, keep RESULT text color and left/right bars */
 tr.game-row[data-result="WIN"],
 tr.game-row[data-result="WIN"]:nth-child(even),
 tr.game-row[data-result="TIE"],
@@ -1174,7 +1166,6 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
-/* Allow flex/grid children to shrink cleanly during zoom or narrow screens */
 .controls-row,
 .scoring-section-bar,
 .scoring-section-controls,
@@ -1191,7 +1182,6 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   max-width: 100%;
 }
 
-/* Make expanded game subtable scroll horizontally on narrow/zoomed viewports instead of squishing 15 cols */
 .game-subtable-wrap {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -1199,6 +1189,104 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
 
 table.game-subtable {
   min-width: 680px;
+}
+
+/* Access code gate */
+body.gate-locked > :not(#access-gate-overlay) {
+  filter: blur(8px);
+  pointer-events: none;
+  user-select: none;
+}
+
+.access-gate-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.25rem;
+  background: rgba(5, 19, 56, 0.88);
+  backdrop-filter: blur(4px);
+}
+
+.access-gate-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--navy-card);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--yellow-bright);
+  border-radius: var(--radius);
+  padding: 1.5rem 1.35rem;
+  text-align: center;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+.access-gate-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--yellow-bright);
+}
+
+.access-gate-copy {
+  margin: 0.45rem 0 1.1rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.access-gate-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.access-gate-input {
+  width: 100%;
+  background: var(--navy-dark);
+  color: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.65rem 0.85rem;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.access-gate-input:focus {
+  outline: none;
+  border-color: var(--yellow-bright);
+}
+
+.access-gate-btn {
+  width: 100%;
+  background: var(--yellow-bright);
+  color: var(--navy-ink);
+  border: none;
+  border-radius: var(--radius);
+  padding: 0.65rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.access-gate-btn:hover {
+  background: var(--yellow);
+}
+
+.access-gate-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.access-gate-error {
+  margin: 0.75rem 0 0;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-border);
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
 }
 
 @media (max-width: 640px) {
@@ -1221,7 +1309,6 @@ table.game-subtable {
     font-size: 1.25rem;
   }
 
-  /* Compact 2x2 KPI grid so all 4 cards take far less vertical space */
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.6rem;
@@ -1242,7 +1329,6 @@ table.game-subtable {
     margin-top: 0.15rem;
   }
 
-  /* Compact single-row scrollable tab bar to save vertical height */
   .tab-bar {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -1274,7 +1360,6 @@ table.game-subtable {
     flex: 1 1 100%;
   }
 
-  /* Size columns to widest content and remove forced fixed/min widths on mobile */
   .table-wrap table,
   .table-wrap table[data-tab="gameDetails"],
   table.scoring-table,
@@ -1285,7 +1370,6 @@ table.game-subtable {
     table-layout: auto;
   }
 
-  /* ~35% shorter rows + compact content-sized cells on mobile */
   .table-wrap th,
   .table-wrap td,
   .table-wrap table[data-tab="gameDetails"] th:not([data-spacer="true"]),
@@ -1313,7 +1397,6 @@ table.game-subtable {
     font-size: 0.72rem;
   }
 
-  /* Keep expandable game row arrow aligned with shorter row height */
   .table-wrap table[data-tab="gameDetails"] td[data-col="game"] {
     padding-left: 1.45rem;
     padding-right: 0.5rem;
@@ -1324,7 +1407,6 @@ table.game-subtable {
     font-size: 0.65rem;
   }
 
-  /* Consistent first-column treatment on mobile (no extra colored accent bars when sorting) */
   .table-wrap th:first-child,
   .table-wrap td:first-child,
   tbody tr[data-player] td:first-child,
@@ -1360,7 +1442,6 @@ table.game-subtable {
     color: #ffffff;
   }
 
-  /* Game Details: remove left/right bars from RESULT column on mobile */
   tr.game-row[data-result="WIN"] td[data-col="result"],
   tr.game-row[data-result="TIE"] td[data-col="result"],
   tr.game-row[data-result="LOSS"] td[data-col="result"] {
@@ -1368,7 +1449,6 @@ table.game-subtable {
     box-shadow: none;
   }
 
-  /* Goalies Game by Game: remove left/right bars from RESULT column & smaller RESULT/SCORE headers on mobile */
   table.goalies-game-table tr[data-result="WIN"] td[data-col="result"],
   table.goalies-game-table tr[data-result="TIE"] td[data-col="result"],
   table.goalies-game-table tr[data-result="LOSS"] td[data-col="result"] {
@@ -1381,14 +1461,12 @@ table.game-subtable {
     font-size: 0.6rem;
   }
 
-  /* Scoring: smaller font for "Wolverines on the ice at the time..." banner on mobile */
   table.scoring-table tr.group-header-row th.ice-group-th,
   table.scoring-table tr.group-header-row th.ice-group-th:hover {
     font-size: 0.56rem;
     letter-spacing: 0.01em;
   }
 
-  /* Single-column Coaches' Corner & Scoring grids on phones */
   .cc-two-col,
   .cc-scoring-grid {
     grid-template-columns: minmax(0, 1fr);

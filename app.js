@@ -1,4 +1,5 @@
 const DATA_URL = "./data.json";
+const ACCESS_CODE_STORAGE_KEY = "wolverines_access_code_v1";
 
 const COLUMNS = {
   playerSeasonTotals: [
@@ -268,6 +269,171 @@ let scoringContainer = null;
 let specialTeamsCard = null;
 let goaliesContainer = null;
 let coachesCornerContainer = null;
+let accessGateOverlay = null;
+
+function base64ToBytes(b64) {
+  const bin = atob(String(b64).trim());
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) {
+    out[i] = bin.charCodeAt(i);
+  }
+  return out;
+}
+
+function getSavedAccessCode() {
+  try {
+    return (window.sessionStorage.getItem(ACCESS_CODE_STORAGE_KEY) || "").trim();
+  } catch (_) {
+    return "";
+  }
+}
+
+function saveAccessCode(code) {
+  try {
+    window.sessionStorage.setItem(ACCESS_CODE_STORAGE_KEY, code);
+  } catch (_) {}
+}
+
+function clearSavedAccessCode() {
+  try {
+    window.sessionStorage.removeItem(ACCESS_CODE_STORAGE_KEY);
+  } catch (_) {}
+}
+
+async function decryptEnvelope(envelope, accessCode) {
+  if (!window.crypto || !window.crypto.subtle) {
+    throw new Error("Web Crypto API is unavailable in this browser context.");
+  }
+  const code = String(accessCode || "").trim();
+  if (!code) {
+    throw new Error("Access code is required.");
+  }
+
+  const salt = base64ToBytes(envelope.salt);
+  const iv = base64ToBytes(envelope.iv);
+  const ciphertext = base64ToBytes(envelope.ciphertext);
+  const iterations = Number(envelope.iter) || 250000;
+
+  const enc = new TextEncoder();
+  const baseKey = await window.crypto.subtle.importKey(
+    "raw",
+    enc.encode(code),
+    "PBKDF2",
+    false,
+    ["deriveKey"]
+  );
+
+  const aesKey = await window.crypto.subtle.deriveKey(
+    {
+      name: "PBKDF2",
+      salt,
+      iterations,
+      hash: "SHA-256"
+    },
+    baseKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["decrypt"]
+  );
+
+  const plainBuf = await window.crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    aesKey,
+    ciphertext
+  );
+
+  const jsonText = new TextDecoder().decode(plainBuf);
+  return JSON.parse(jsonText);
+}
+
+function setPageLocked(locked) {
+  document.body.classList.toggle("gate-locked", locked);
+}
+
+function removeAccessGate() {
+  setPageLocked(false);
+  if (accessGateOverlay && accessGateOverlay.parentNode) {
+    accessGateOverlay.parentNode.removeChild(accessGateOverlay);
+  }
+  accessGateOverlay = null;
+}
+
+function promptForAccessCode(envelope, onUnlocked) {
+  setPageLocked(true);
+
+  if (!accessGateOverlay) {
+    accessGateOverlay = document.createElement("div");
+    accessGateOverlay.id = "access-gate-overlay";
+    accessGateOverlay.className = "access-gate-overlay";
+    accessGateOverlay.setAttribute("role", "dialog");
+    accessGateOverlay.setAttribute("aria-modal", "true");
+    accessGateOverlay.setAttribute("aria-labelledby", "access-gate-title");
+    document.body.appendChild(accessGateOverlay);
+  }
+
+  accessGateOverlay.innerHTML = `
+    <div class="access-gate-card">
+      <h2 id="access-gate-title" class="access-gate-title">Team Access Required</h2>
+      <p class="access-gate-copy">Enter the team access code to unlock Wolverines stats.</p>
+      <form id="access-gate-form" class="access-gate-form" novalidate>
+        <input
+          id="access-code-input"
+          type="password"
+          class="access-gate-input"
+          placeholder="Enter access code"
+          autocomplete="current-password"
+          required
+        />
+        <button type="submit" id="access-code-submit" class="access-gate-btn">Unlock Stats</button>
+      </form>
+      <p id="access-gate-error" class="access-gate-error hidden" role="alert"></p>
+    </div>
+  `;
+
+  const form = accessGateOverlay.querySelector("#access-gate-form");
+  const input = accessGateOverlay.querySelector("#access-code-input");
+  const submitBtn = accessGateOverlay.querySelector("#access-code-submit");
+  const errEl = accessGateOverlay.querySelector("#access-gate-error");
+
+  setTimeout(() => input && input.focus(), 20);
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const entered = (input ? input.value : "").trim();
+    if (!entered) {
+      if (errEl) {
+        errEl.textContent = "Please enter an access code.";
+        errEl.classList.remove("hidden");
+      }
+      if (input) input.focus();
+      return;
+    }
+
+    if (submitBtn) submitBtn.disabled = true;
+    if (errEl) {
+      errEl.textContent = "";
+      errEl.classList.add("hidden");
+    }
+
+    try {
+      const unlockedData = await decryptEnvelope(envelope, entered);
+      saveAccessCode(entered);
+      removeAccessGate();
+      await onUnlocked(unlockedData);
+    } catch (_) {
+      clearSavedAccessCode();
+      if (errEl) {
+        errEl.textContent = "Invalid access code. Please try again.";
+        errEl.classList.remove("hidden");
+      }
+      if (submitBtn) submitBtn.disabled = false;
+      if (input) {
+        input.select();
+        input.focus();
+      }
+    }
+  });
+}
 
 function ensureScoringContainer() {
   if (scoringContainer) return scoringContainer;
@@ -1109,11 +1275,11 @@ function renderCoachesCornerView() {
       </div>
       <div class="cc-two-col">
         <div class="cc-box cc-highlights-box">
-          <h3 class="cc-box-heading cc-heading-pos">Key Highlights (What’s Working Well)</h3>
+          <h3 class="cc-box-heading cc-heading-pos">Key Highlights</h3>
           ${renderBulletList(season.keyHighlights)}
         </div>
         <div class="cc-box cc-improvements-box">
-          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement (Where to Focus)</h3>
+          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement</h3>
           ${renderBulletList(season.pointsOfImprovement)}
         </div>
       </div>
@@ -1146,7 +1312,7 @@ function renderCoachesCornerView() {
             ${renderGameScoringSummary(g.scoringSummary)}
             <div class="cc-two-col cc-game-sections">
               <div class="cc-box">
-                <h4 class="cc-box-heading">Key Game Points &amp; Coaching Takeaways</h4>
+                <h4 class="cc-box-heading">Key Points &amp; Coaching Takeaways</h4>
                 ${renderBulletList(g.keyPointsAndTakeaways)}
               </div>
               <div class="cc-box">
@@ -1333,6 +1499,19 @@ function handleSortHeaderClick(e) {
   renderTable();
 }
 
+function applyUnlockedData(data) {
+  state.data = data;
+
+  if (els.title) {
+    els.title.textContent = `${data.meta?.team || "Wolverines"} Stats`;
+  }
+  if (data.meta?.subtitle && els.subtitle) {
+    els.subtitle.textContent = data.meta.subtitle;
+  }
+  renderSummary(data);
+  renderTable();
+}
+
 async function load() {
   clearError();
   if (window.location.protocol === "file:") {
@@ -1345,18 +1524,31 @@ async function load() {
   try {
     const res = await fetch(`${DATA_URL}?t=${Date.now()}`);
     if (!res.ok) throw new Error(`HTTP ${res.status} loading ${DATA_URL}`);
-    const data = await res.json();
-    state.data = data;
+    const rawData = await res.json();
 
-    if (els.title) {
-      els.title.textContent = `${data.meta?.team || "Wolverines"} Stats`;
+    if (rawData && rawData.encrypted === true) {
+      const savedCode = getSavedAccessCode();
+      if (savedCode) {
+        try {
+          const unlocked = await decryptEnvelope(rawData, savedCode);
+          removeAccessGate();
+          applyUnlockedData(unlocked);
+          return;
+        } catch (_) {
+          clearSavedAccessCode();
+        }
+      }
+
+      promptForAccessCode(rawData, async (unlockedData) => {
+        applyUnlockedData(unlockedData);
+      });
+      return;
     }
-    if (data.meta?.subtitle && els.subtitle) {
-      els.subtitle.textContent = data.meta.subtitle;
-    }
-    renderSummary(data);
-    renderTable();
+
+    removeAccessGate();
+    applyUnlockedData(rawData);
   } catch (err) {
+    removeAccessGate();
     showError(`Could not load data.json: ${err.message}`);
   }
 }
