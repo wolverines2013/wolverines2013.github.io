@@ -246,7 +246,6 @@ const state = {
     goalsAgainst: ""
   },
   goaliesSearch: "",
-  coachesGameFilter: "",
   sortKey: null,
   sortAsc: true,
   expandedGames: new Set()
@@ -1226,11 +1225,6 @@ function renderCoachesCornerView() {
     return;
   }
 
-  const active = document.activeElement;
-  const hadFilterFocus = Boolean(active && active.matches && active.matches("input.cc-game-filter-input"));
-  const selStart = hadFilterFocus ? active.selectionStart : null;
-  const selEnd = hadFilterFocus ? active.selectionEnd : null;
-
   const container = ensureCoachesCornerContainer();
   syncSpecialViewsVisibility();
   if (!container) return;
@@ -1251,23 +1245,6 @@ function renderCoachesCornerView() {
       })
     : [];
 
-  const q = String(state.coachesGameFilter || "").trim().toLowerCase();
-  const filteredGames = q
-    ? allGames.filter((g) => {
-        const hay = [
-          g.game,
-          g.opponent,
-          g.result,
-          g.score,
-          ...(g.keyPointsAndTakeaways || []),
-          ...(g.practiceAndTacticalFocus || [])
-        ]
-          .join(" ")
-          .toLowerCase();
-        return hay.includes(q);
-      })
-    : allGames;
-
   const seasonHtml = `
     <section class="cc-season-panel">
       <div class="cc-panel-header">
@@ -1275,18 +1252,18 @@ function renderCoachesCornerView() {
       </div>
       <div class="cc-two-col">
         <div class="cc-box cc-highlights-box">
-          <h3 class="cc-box-heading cc-heading-pos">Key Highlights (What’s Working Well)</h3>
+          <h3 class="cc-box-heading cc-heading-pos">Key Highlights</h3>
           ${renderBulletList(season.keyHighlights)}
         </div>
         <div class="cc-box cc-improvements-box">
-          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement (Where to Focus)</h3>
+          <h3 class="cc-box-heading cc-heading-focus">Points of Improvement</h3>
           ${renderBulletList(season.pointsOfImprovement)}
         </div>
       </div>
     </section>`;
 
-  const gamesHtml = filteredGames.length
-    ? filteredGames
+  const gamesHtml = allGames.length
+    ? allGames
         .map((g) => {
           const resUpper = String(g.result || "").trim().toUpperCase();
           const resCls =
@@ -1323,38 +1300,16 @@ function renderCoachesCornerView() {
           </article>`;
         })
         .join("")
-    : `<p class="cc-empty">No matching game analyses.</p>`;
+    : `<p class="cc-empty">No game analyses available.</p>`;
 
   container.innerHTML = `
     ${seasonHtml}
     <section class="cc-games-panel">
       <div class="cc-games-bar">
         <h2 class="cc-section-title">Game-by-Game Analysis</h2>
-        <div class="scoring-section-controls">
-          <input
-            type="search"
-            class="search-input cc-game-filter-input"
-            value="${escapeHtml(state.coachesGameFilter)}"
-            placeholder="Filter game or opponent..."
-            aria-label="Filter game or opponent"
-          />
-          <div class="row-count">Showing ${filteredGames.length} of ${allGames.length} games</div>
-        </div>
       </div>
       <div class="cc-games-list">${gamesHtml}</div>
     </section>`;
-
-  if (hadFilterFocus) {
-    const input = container.querySelector("input.cc-game-filter-input");
-    if (input) {
-      input.focus();
-      if (typeof selStart === "number" && typeof selEnd === "number") {
-        try {
-          input.setSelectionRange(selStart, selEnd);
-        } catch (_) {}
-      }
-    }
-  }
 }
 
 function renderTable() {
@@ -1595,12 +1550,6 @@ document.addEventListener("input", (e) => {
   if (state.activeTab === "goalies" && target.matches("input.goalie-filter-input")) {
     state.goaliesSearch = target.value;
     renderGoaliesView();
-    return;
-  }
-
-  if (state.activeTab === "coachesCorner" && target.matches("input.cc-game-filter-input")) {
-    state.coachesGameFilter = target.value;
-    renderCoachesCornerView();
   }
 });
 

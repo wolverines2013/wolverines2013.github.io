@@ -948,7 +948,7 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
-/* Coaches' Corner view */
+/* Coach's Corner view */
 .coaches-corner-view {
   display: flex;
   flex-direction: column;
@@ -960,7 +960,7 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
 .cc-game-card {
   background: var(--navy-card);
   border: 1px solid var(--border);
-  border-top: 4px solid var(--yellow-bright);
+  border-top: 4px solid #38bdf8;
   border-radius: var(--radius);
   padding: 1.25rem;
 }
@@ -981,7 +981,7 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--yellow-bright);
+  color: #38bdf8;
 }
 
 .cc-two-col {
@@ -1465,6 +1465,17 @@ body.gate-locked > :not(#access-gate-overlay) {
   table.scoring-table tr.group-header-row th.ice-group-th:hover {
     font-size: 0.56rem;
     letter-spacing: 0.01em;
+  }
+
+  .cc-panel-header,
+  .cc-games-bar {
+    justify-content: center;
+  }
+
+  .cc-section-title {
+    width: 100%;
+    text-align: center;
+    color: #38bdf8;
   }
 
   .cc-two-col,
