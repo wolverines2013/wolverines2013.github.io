@@ -759,7 +759,7 @@ function renderGameSubtable(playerRows, gameId) {
     const arrow = isSorted ? (sort.asc ? "▲" : "▼") : "▼";
     const cls = isSorted ? ' class="sorted-col"' : "";
     const arrowStyle = isSorted ? "" : ' style="visibility: hidden;"';
-    return `<th data-col="${escapeHtml(c.key)}" data-sort-key="${escapeHtml(c.key)}"${cls}><span class="th-stack">${escapeHtml(c.label)}${sub}<span class="sub-sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
+    return `<th data-col="${escapeHtml(c.key)}" data-sort-key="${escapeHtml(c.key)}"${cls}><span class="th-row"><span class="th-stack">${escapeHtml(c.label)}${sub}</span><span class="sub-sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
   }).join("");
 
   const bodyHtml = playerRows

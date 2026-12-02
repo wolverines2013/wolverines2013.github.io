@@ -1202,11 +1202,17 @@ table.game-subtable thead th[data-sort-key] {
   user-select: none;
 }
 
+table.game-subtable .th-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 table.game-subtable .sub-sort-arrow {
-  display: block;
-  font-size: 0.55rem;
+  display: inline-block;
+  font-size: 0.6rem;
   line-height: 1;
-  margin-top: 0.12rem;
+  margin-left: 0.2rem;
 }
 
 /* Scoring summary inside the Game Details drawer */
@@ -1488,6 +1494,15 @@ body.gate-locked > :not(#access-gate-overlay) {
 
   table.goalies-season-table tbody tr:hover td:first-child {
     background-color: rgba(253, 185, 19, 0.14);
+  }
+
+  /* Sticky first cell needs an opaque base, so layer the row tint on top of it */
+  tr.game-row:hover td:first-child {
+    background-image: linear-gradient(rgba(253, 185, 19, 0.14), rgba(253, 185, 19, 0.14));
+  }
+
+  tr.game-row.is-open td:first-child {
+    background-image: linear-gradient(rgba(253, 185, 19, 0.16), rgba(253, 185, 19, 0.16));
   }
 
   .table-wrap thead th:first-child,
