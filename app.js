@@ -759,6 +759,19 @@ function renderGameSubtable(playerRows) {
     </div>`;
 }
 
+function normalizeGameKey(val) {
+  const s = String(val ?? "").trim();
+  const m = s.match(/^(?:game\s*|g)?0*(\d+)$/i);
+  return m ? m[1] : s;
+}
+
+function getScoringSummaryForGame(data, gameId) {
+  const games = Array.isArray(data?.coachesCorner?.games) ? data.coachesCorner.games : [];
+  const target = normalizeGameKey(gameId);
+  const match = games.find((g) => normalizeGameKey(g?.game) === target);
+  return match && match.scoringSummary ? match.scoringSummary : null;
+}
+
 function getTabRows(data, tabKey) {
   if (!data) return [];
   if (tabKey === "gameDetails") {
@@ -1196,6 +1209,10 @@ function renderCoachesCornerSectionTitle(titleText) {
     </div>`;
 }
 
+function stripHash(v) {
+  return String(v ?? "").replace(/#/g, "");
+}
+
 function renderGameScoringSummary(scoringSummary) {
   const gf = Array.isArray(scoringSummary?.goalsFor) ? scoringSummary.goalsFor : [];
   const ga = Array.isArray(scoringSummary?.goalsAgainst) ? scoringSummary.goalsAgainst : [];
@@ -1203,11 +1220,11 @@ function renderGameScoringSummary(scoringSummary) {
   const gfHtml = gf.length
     ? `<ul class="cc-goal-list">${gf
         .map((g) => {
-          const assists = Array.isArray(g.assists) && g.assists.length ? ` (${g.assists.join(", ")})` : "";
-          const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.join(", ")}` : "On Ice: -";
+          const assists = Array.isArray(g.assists) && g.assists.length ? ` (${g.assists.map(stripHash).join(", ")})` : "";
+          const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.map(stripHash).join(", ")}` : "On Ice: -";
           return `<li>
             <span class="cc-badge cc-badge-gf">${escapeHtml(g.goalType || "EV")}</span>
-            <strong>${escapeHtml(g.goal || "Goal")}</strong>${escapeHtml(assists)}
+            <strong>${escapeHtml(stripHash(g.goal) || "Goal")}</strong>${escapeHtml(assists)}
             <span class="cc-on-ice">— ${escapeHtml(onIce)}</span>
           </li>`;
         })
@@ -1217,7 +1234,7 @@ function renderGameScoringSummary(scoringSummary) {
   const gaHtml = ga.length
     ? `<ul class="cc-goal-list">${ga
         .map((g) => {
-          const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.join(", ")}` : "On Ice: -";
+          const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.map(stripHash).join(", ")}` : "On Ice: -";
           return `<li>
             <span class="cc-badge cc-badge-ga">${escapeHtml(g.goalType || "EV")}</span>
             <span class="cc-on-ice">${escapeHtml(onIce)}</span>
@@ -1228,7 +1245,7 @@ function renderGameScoringSummary(scoringSummary) {
 
   return `
     <div class="cc-scoring-summary">
-      <h4 class="cc-sub-heading">Scoring Summary (On-Ice)</h4>
+      <h4 class="cc-sub-heading">Scoring Summary</h4>
       <div class="cc-scoring-grid">
         <div class="cc-scoring-col cc-gf-col">
           <div class="cc-scoring-col-title">Goals For (${gf.length})</div>
@@ -1440,6 +1457,8 @@ function renderTable() {
           if (!isGameTab) return mainRowHtml;
 
           const playerRows = getGamePlayerRows(state.data, gameId);
+          const gameScoring = getScoringSummaryForGame(state.data, gameId);
+          const scoringSummaryHtml = gameScoring ? renderGameScoringSummary(gameScoring) : "";
           return `${mainRowHtml}
           <tr class="game-expand-row${isExpanded ? " is-open" : ""}" data-game-drawer="${escapeHtml(gameId)}">
             <td colspan="${cols.length}" class="game-expand-cell">
@@ -1450,6 +1469,7 @@ function renderTable() {
                       <span>Game ${escapeHtml(gameId)} vs ${escapeHtml(r.vs)} — Player Stats</span>
                     </div>
                     ${renderGameSubtable(playerRows)}
+                    ${scoringSummaryHtml}
                   </div>
                 </div>
               </div>

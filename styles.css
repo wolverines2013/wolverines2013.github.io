@@ -1196,6 +1196,11 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
+/* Scoring summary inside the Game Details drawer */
+.game-drawer-content .cc-scoring-summary {
+  margin: 0.85rem 0 0;
+}
+
 .controls-row,
 .scoring-section-bar,
 .scoring-section-controls,
