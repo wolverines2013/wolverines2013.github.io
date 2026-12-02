@@ -248,7 +248,8 @@ const state = {
   goaliesSearch: "",
   sortKey: null,
   sortAsc: true,
-  expandedGames: new Set()
+  expandedGames: new Set(),
+  gameSubSort: new Map()
 };
 
 const els = {
@@ -727,16 +728,38 @@ function getGamePlayerRows(data, gameId) {
   });
 }
 
-function renderGameSubtable(playerRows) {
+function sortGamePlayerRows(playerRows, sort) {
+  if (!sort || !sort.key) return playerRows;
+  const isBlank = (v) => String(v ?? "").trim() === "";
+  return [...playerRows].sort((a, b) => {
+    const av = a[sort.key];
+    const bv = b[sort.key];
+    const aBlank = isBlank(av);
+    const bBlank = isBlank(bv);
+    if (aBlank !== bBlank) return aBlank ? 1 : -1;
+    const primary = aBlank ? 0 : compareVals(av, bv, sort.asc);
+    if (primary !== 0) return primary;
+    return compareVals(a.player, b.player, true);
+  });
+}
+
+function renderGameSubtable(playerRows, gameId) {
   if (!playerRows.length) {
     return `<p class="subtable-empty">No player stats recorded for this game.</p>`;
   }
+
+  const sort = state.gameSubSort.get(String(gameId ?? "")) || null;
+  playerRows = sortGamePlayerRows(playerRows, sort);
 
   const headHtml = GAME_PLAYER_COLS.map((c) => {
     const sub = c.subLabel
       ? `<span class="th-sub">${escapeHtml(c.subLabel)}</span>`
       : "";
-    return `<th data-col="${escapeHtml(c.key)}"><span class="th-stack">${escapeHtml(c.label)}${sub}</span></th>`;
+    const isSorted = Boolean(sort && sort.key === c.key);
+    const arrow = isSorted ? (sort.asc ? "▲" : "▼") : "▼";
+    const cls = isSorted ? ' class="sorted-col"' : "";
+    const arrowStyle = isSorted ? "" : ' style="visibility: hidden;"';
+    return `<th data-col="${escapeHtml(c.key)}" data-sort-key="${escapeHtml(c.key)}"${cls}><span class="th-stack">${escapeHtml(c.label)}${sub}<span class="sub-sort-arrow"${arrowStyle}>${arrow}</span></span></th>`;
   }).join("");
 
   const bodyHtml = playerRows
@@ -1468,7 +1491,7 @@ function renderTable() {
                     <div class="game-drawer-header">
                       <span>Game ${escapeHtml(gameId)} vs ${escapeHtml(r.vs)} — Player Stats</span>
                     </div>
-                    ${renderGameSubtable(playerRows)}
+                    ${renderGameSubtable(playerRows, gameId)}
                     ${scoringSummaryHtml}
                   </div>
                 </div>
@@ -1619,6 +1642,32 @@ if (els.tableBody) {
     if (expandRow) {
       expandRow.classList.toggle("is-open", nowOpen);
     }
+  });
+}
+
+if (els.tableBody) {
+  els.tableBody.addEventListener("click", (e) => {
+    if (state.activeTab !== "gameDetails") return;
+    const th = e.target.closest("table.game-subtable th[data-sort-key]");
+    if (!th) return;
+    const drawerRow = th.closest("tr.game-expand-row[data-game-drawer]");
+    if (!drawerRow) return;
+
+    const gameId = drawerRow.dataset.gameDrawer;
+    const key = th.dataset.sortKey;
+    const cur = state.gameSubSort.get(gameId);
+    if (cur && cur.key === key) {
+      state.gameSubSort.set(gameId, { key, asc: !cur.asc });
+    } else {
+      state.gameSubSort.set(gameId, { key, asc: key === "player" });
+    }
+
+    const oldWrap = drawerRow.querySelector(".game-subtable-wrap");
+    const scrollLeft = oldWrap ? oldWrap.scrollLeft : 0;
+    const html = renderGameSubtable(getGamePlayerRows(state.data, gameId), gameId);
+    if (oldWrap) oldWrap.outerHTML = html;
+    const newWrap = drawerRow.querySelector(".game-subtable-wrap");
+    if (newWrap) newWrap.scrollLeft = scrollLeft;
   });
 }
 

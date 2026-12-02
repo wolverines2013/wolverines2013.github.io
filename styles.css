@@ -1196,6 +1196,19 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
+/* Sortable headers in the per-game player stats table */
+table.game-subtable thead th[data-sort-key] {
+  cursor: pointer;
+  user-select: none;
+}
+
+table.game-subtable .sub-sort-arrow {
+  display: block;
+  font-size: 0.55rem;
+  line-height: 1;
+  margin-top: 0.12rem;
+}
+
 /* Scoring summary inside the Game Details drawer */
 .game-drawer-content .cc-scoring-summary {
   margin: 0.85rem 0 0;
