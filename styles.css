@@ -553,10 +553,6 @@ tr.game-expand-row.is-open .game-drawer {
   color: var(--gold);
 }
 
-.game-drawer-content .cc-scoring-summary {
-  margin-top: 1rem;
-}
-
 .game-subtable-wrap {
   overflow-x: auto;
   border: 1px solid var(--border);
