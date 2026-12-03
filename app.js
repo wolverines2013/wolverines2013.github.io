@@ -1236,6 +1236,12 @@ function stripHash(v) {
   return String(v ?? "").replace(/#/g, "");
 }
 
+function wrapGoalClipLink(innerHtml, clipUrl) {
+  const url = String(clipUrl || "");
+  if (!url.startsWith("https://drive.google.com/")) return innerHtml;
+  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip">${innerHtml}<img src="/images/play.jpg" alt="" class="cc-clip-icon" aria-hidden="true" /></a>`;
+}
+
 function renderGameScoringSummary(scoringSummary) {
   const gf = Array.isArray(scoringSummary?.goalsFor) ? scoringSummary.goalsFor : [];
   const ga = Array.isArray(scoringSummary?.goalsAgainst) ? scoringSummary.goalsAgainst : [];
@@ -1245,11 +1251,11 @@ function renderGameScoringSummary(scoringSummary) {
         .map((g) => {
           const assists = Array.isArray(g.assists) && g.assists.length ? ` (${g.assists.map(stripHash).join(", ")})` : "";
           const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.map(stripHash).join(", ")}` : "On Ice: -";
-          return `<li>
+          const lineHtml = `
             <span class="cc-badge cc-badge-gf">${escapeHtml(g.goalType || "EV")}</span>
             <strong>${escapeHtml(stripHash(g.goal) || "Goal")}</strong>${escapeHtml(assists)}
-            <span class="cc-on-ice">— ${escapeHtml(onIce)}</span>
-          </li>`;
+            <span class="cc-on-ice">— ${escapeHtml(onIce)}</span>`;
+          return `<li>${wrapGoalClipLink(lineHtml, g.clipUrl)}</li>`;
         })
         .join("")}</ul>`
     : `<p class="cc-empty">No goals for recorded.</p>`;
@@ -1258,10 +1264,10 @@ function renderGameScoringSummary(scoringSummary) {
     ? `<ul class="cc-goal-list">${ga
         .map((g) => {
           const onIce = Array.isArray(g.onIce) && g.onIce.length ? `On Ice: ${g.onIce.map(stripHash).join(", ")}` : "On Ice: -";
-          return `<li>
+          const lineHtml = `
             <span class="cc-badge cc-badge-ga">${escapeHtml(g.goalType || "EV")}</span>
-            <span class="cc-on-ice">${escapeHtml(onIce)}</span>
-          </li>`;
+            <span class="cc-on-ice">${escapeHtml(onIce)}</span>`;
+          return `<li>${wrapGoalClipLink(lineHtml, g.clipUrl)}</li>`;
         })
         .join("")}</ul>`
     : `<p class="cc-empty">No goals against recorded.</p>`;
