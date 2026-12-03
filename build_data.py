@@ -15,6 +15,15 @@ except ImportError:
     types = None
 
 SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
+
+# --- Google Drive goal clips -------------------------------------------------
+# Drive layout:  <root folder> / GAME01 - ... / goals / a-Wolverines-goal-1.mp4
+DRIVE_SCOPES = ["https://www.googleapis.com/auth/drive.metadata.readonly"]
+DEFAULT_DRIVE_FOLDER_NAME = "Wolverines U14A"   # used only if DRIVE_FOLDER_ID is not set
+CLIP_TEAM_NAME = "Wolverines"                   # clips named with this team = "goals for"
+DRIVE_FOLDER_MIME = "application/vnd.google-apps.folder"
+GAME_FOLDER_RE = re.compile(r"^\s*GAME\s*0*(\d+)\b", re.IGNORECASE)
+CLIP_FILE_RE = re.compile(r"^[a-z]+\s*-\s*(.+?)\s*-\s*goal\s*-\s*(\d+)\.[A-Za-z0-9]+$", re.IGNORECASE)
 DEFAULT_SPREADSHEET_ID = "1nphcd9x5l2sfj-qkDfNCkHUD4QWWeIhLTtjixmUGe1M"
 DEFAULT_GEMINI_MODEL = "gemini-2.5-flash"
 ENCRYPTION_ITERATIONS = 250000
@@ -838,6 +847,116 @@ def _payload_hash(obj):
     return hashlib.sha256(raw).hexdigest()
 
 
+def _load_credentials(scopes):
+    creds_json = os.environ.get("GOOGLE_SERVICE_ACCOUNT_JSON")
+    creds_file = os.environ.get("GOOGLE_APPLICATION_CREDENTIALS", "service_account.json")
+    if creds_json:
+        return service_account.Credentials.from_service_account_info(json.loads(creds_json), scopes=scopes)
+    if os.path.exists(creds_file):
+        return service_account.Credentials.from_service_account_file(creds_file, scopes=scopes)
+    raise RuntimeError("Missing Google credentials.")
+
+
+def _drive_list(service, query):
+    files, token = [], None
+    while True:
+        resp = (
+            service.files()
+            .list(
+                q=query,
+                fields="nextPageToken, files(id, name)",
+                pageSize=1000,
+                pageToken=token,
+                supportsAllDrives=True,
+                includeItemsFromAllDrives=True,
+            )
+            .execute()
+        )
+        files.extend(resp.get("files", []))
+        token = resp.get("nextPageToken")
+        if not token:
+            return files
+
+
+def fetch_goal_clips(service=None):
+    """Return {game_key: {"for": {n: url}, "against": {n: url}}} from Google Drive.
+
+    Never raises: any problem is logged and the site is built without clip links.
+    """
+    try:
+        if service is None:
+            creds = _load_credentials(DRIVE_SCOPES)
+            service = build("drive", "v3", credentials=creds, cache_discovery=False)
+
+        root_id = (os.environ.get("DRIVE_FOLDER_ID") or "").strip()
+        if not root_id:
+            name = (os.environ.get("DRIVE_FOLDER_NAME") or DEFAULT_DRIVE_FOLDER_NAME).replace("'", "\\'")
+            found = _drive_list(
+                service, f"name = '{name}' and mimeType = '{DRIVE_FOLDER_MIME}' and trashed = false"
+            )
+            if not found:
+                print(f"[Drive] Folder '{name}' not found (is it shared with the service account?). No clip links.")
+                return {}
+            root_id = found[0]["id"]
+
+        clips = {}
+        game_folders = _drive_list(
+            service, f"'{root_id}' in parents and mimeType = '{DRIVE_FOLDER_MIME}' and trashed = false"
+        )
+        for gf in sorted(game_folders, key=lambda f: f["name"]):
+            m = GAME_FOLDER_RE.match(gf["name"])
+            if not m:
+                continue
+            gk = normalize_game_key(m.group(1))
+            subs = _drive_list(
+                service, f"'{gf['id']}' in parents and mimeType = '{DRIVE_FOLDER_MIME}' and trashed = false"
+            )
+            goals_folder = next((x for x in subs if x["name"].strip().lower() == "goals"), None)
+            if not goals_folder:
+                continue
+            files = _drive_list(
+                service, f"'{goals_folder['id']}' in parents and mimeType != '{DRIVE_FOLDER_MIME}' and trashed = false"
+            )
+            entry = clips.setdefault(gk, {"for": {}, "against": {}})
+            for f in sorted(files, key=lambda x: x["name"]):
+                fm = CLIP_FILE_RE.match(f["name"].strip())
+                if not fm:
+                    print(f"[Drive] Game {gk}: ignoring file with unexpected name: {f['name']}")
+                    continue
+                side = "for" if fm.group(1).strip().lower() == CLIP_TEAM_NAME.lower() else "against"
+                entry[side].setdefault(int(fm.group(2)), f"https://drive.google.com/file/d/{f['id']}/view")
+            print(f"[Drive] Game {gk}: {len(entry['for'])} clip(s) for, {len(entry['against'])} against")
+        if not clips:
+            print("[Drive] No GAMEnn/goals folders found. No clip links.")
+        return clips
+    except Exception as exc:
+        print(f"[Drive] Could not load goal clips (site built without them): {exc}")
+        return {}
+
+
+def _with_clip_urls(scoring_summary, game_clips, game_label=""):
+    """Copy of a scoring summary with a clipUrl added to each goal that has a clip.
+
+    Goal N in the sheet's Goals For list matches '<team>-goal-N'; Goals Against likewise.
+    """
+    if not game_clips:
+        return scoring_summary
+    out = dict(scoring_summary)
+    for side, key in (("for", "goalsFor"), ("against", "goalsAgainst")):
+        side_clips = game_clips.get(side, {})
+        items = []
+        for i, item in enumerate(scoring_summary.get(key, []), start=1):
+            new_item = dict(item)
+            if side_clips.get(i):
+                new_item["clipUrl"] = side_clips[i]
+            items.append(new_item)
+        extra = sorted(n for n in side_clips if n > len(items))
+        if extra:
+            print(f"[Drive] Game {game_label}: clip(s) {extra} ({side}) have no matching goal in the sheet.")
+        out[key] = items
+    return out
+
+
 def _load_existing_coaches_corner(access_code=""):
     if not os.path.exists("data.json"):
         return {}, {}
@@ -896,7 +1015,9 @@ def build_coaches_corner(
     goalie_game_by_game,
     special_teams,
     access_code="",
+    goal_clips=None,
 ):
+    goal_clips = goal_clips or {}
     gf_by_game = {}
     for row in goals_for or []:
         gk = normalize_game_key(row.get("game", ""))
@@ -1002,7 +1123,7 @@ def build_coaches_corner(
                 "opponent": g_ctx["opponent"],
                 "result": g_ctx["result"],
                 "score": g_ctx["score"],
-                "scoringSummary": g_ctx["scoringSummary"],
+                "scoringSummary": _with_clip_urls(g_ctx["scoringSummary"], goal_clips.get(gk), g_ctx["game"]),
                 "keyPointsAndTakeaways": cached["keyPointsAndTakeaways"],
                 "practiceAndTacticalFocus": cached["practiceAndTacticalFocus"],
                 "_hash": h,
@@ -1039,7 +1160,7 @@ def build_coaches_corner(
             "opponent": g_ctx["opponent"],
             "result": g_ctx["result"],
             "score": g_ctx["score"],
-            "scoringSummary": g_ctx["scoringSummary"],
+            "scoringSummary": _with_clip_urls(g_ctx["scoringSummary"], goal_clips.get(gk), g_ctx["game"]),
             "keyPointsAndTakeaways": points_list,
             "practiceAndTacticalFocus": practice_list,
             "_hash": h,
@@ -1124,6 +1245,7 @@ def main():
     goals_for = parse_goals_for_tab(tabs.get("GoalsFor", []))
     goals_against = parse_goals_against_tab(tabs.get("GoalsAgainst", []))
     scoring = parse_scoring_tabs(goals_for, goals_against)
+    goal_clips = fetch_goal_clips()
     coaches_corner = build_coaches_corner(
         summary=summary,
         kpis=kpis,
@@ -1135,6 +1257,7 @@ def main():
         goalie_game_by_game=goalie_game_by_game,
         special_teams=special_teams,
         access_code=access_code,
+        goal_clips=goal_clips,
     )
 
     payload = {
