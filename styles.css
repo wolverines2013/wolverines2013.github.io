@@ -54,16 +54,12 @@ body {
 
 img.team-logo {
   display: block;
-  width: 56px;
-  height: 56px;
-  max-width: 56px;
-  max-height: 56px;
+  height: 72px;
+  width: auto;
+  max-width: 106px;
   object-fit: contain;
-  background: #ffffff;
-  border-radius: 8px;
-  padding: 3px;
-  border: 2px solid var(--yellow-bright);
   flex-shrink: 0;
+  filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.95)) drop-shadow(0 0 1.5px rgba(255, 255, 255, 0.7));
 }
 
 .brand-text h1 {
@@ -1196,6 +1192,18 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
+/* Hide the horizontal scrollbar on tables (swipe / trackpad / shift+wheel still scroll) */
+.table-wrap,
+.game-subtable-wrap {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.table-wrap::-webkit-scrollbar,
+.game-subtable-wrap::-webkit-scrollbar {
+  display: none;
+}
+
 /* Sortable headers in the per-game player stats table */
 table.game-subtable thead th[data-sort-key] {
   cursor: pointer;
@@ -1353,10 +1361,9 @@ body.gate-locked > :not(#access-gate-overlay) {
   }
 
   img.team-logo {
-    width: 44px;
-    height: 44px;
-    max-width: 44px;
-    max-height: 44px;
+    height: 50px;
+    width: auto;
+    max-width: 74px;
   }
 
   .brand-text h1 {
