@@ -957,6 +957,25 @@ def _with_clip_urls(scoring_summary, game_clips, game_label=""):
     return out
 
 
+def _rows_with_clip_urls(rows, side, goal_clips):
+    """Copies of goal rows with a clipUrl added where a clip exists.
+
+    The Nth row of a game (sheet order) matches '<team>-goal-N', same as the scoring summary.
+    """
+    if not goal_clips:
+        return rows
+    counters, out = {}, []
+    for row in rows or []:
+        new_row = dict(row)
+        gk = normalize_game_key(row.get("game", ""))
+        counters[gk] = counters.get(gk, 0) + 1
+        url = (goal_clips.get(gk) or {}).get(side, {}).get(counters[gk])
+        if url:
+            new_row["clipUrl"] = url
+        out.append(new_row)
+    return out
+
+
 def _load_existing_coaches_corner(access_code=""):
     if not os.path.exists("data.json"):
         return {}, {}
@@ -1271,8 +1290,8 @@ def main():
         "kpis": kpis,
         "playerSeasonTotals": player_season_totals,
         "gameDetails": game_details,
-        "goalsFor": goals_for,
-        "goalsAgainst": goals_against,
+        "goalsFor": _rows_with_clip_urls(goals_for, "for", goal_clips),
+        "goalsAgainst": _rows_with_clip_urls(goals_against, "against", goal_clips),
         "scoring": scoring,
         "specialTeams": special_teams,
         "goalies": goalies,

@@ -449,6 +449,30 @@ function promptForAccessCode(envelope, onUnlocked) {
   });
 }
 
+function safeClipUrl(url) {
+  const u = String(url || "");
+  return u.startsWith("https://drive.google.com/") ? u : "";
+}
+
+function openGoalClip(url) {
+  const safe = safeClipUrl(url);
+  if (safe) window.open(safe, "_blank", "noopener,noreferrer");
+}
+
+function handleScoringClipClick(e) {
+  const row = e.target && e.target.closest ? e.target.closest("tr.scoring-clip-row") : null;
+  if (!row) return;
+  if (e.target.closest("a")) return; // the play button link opens the clip itself
+  const sel = window.getSelection ? String(window.getSelection()) : "";
+  if (sel.length > 0) return; // the user is selecting text, not clicking through
+  openGoalClip(row.dataset.clipUrl);
+}
+
+function handleScoringClipKeydown(e) {
+  if (e.key !== "Enter" || !e.target || !e.target.matches || !e.target.matches("tr.scoring-clip-row")) return;
+  openGoalClip(e.target.dataset.clipUrl);
+}
+
 function ensureScoringContainer() {
   if (scoringContainer) return scoringContainer;
   const tableWrap = els.tableBody ? els.tableBody.closest(".table-wrap") : null;
@@ -458,6 +482,8 @@ function ensureScoringContainer() {
   scoringContainer.id = "scoring-dual-tables";
   scoringContainer.className = "scoring-dual-tables hidden";
   tableWrap.parentNode.insertBefore(scoringContainer, tableWrap.nextSibling);
+  scoringContainer.addEventListener("click", handleScoringClipClick);
+  scoringContainer.addEventListener("keydown", handleScoringClipKeydown);
   return scoringContainer;
 }
 
@@ -832,7 +858,7 @@ function filterAndSortRows(rawRows, query) {
   const q = String(query ?? "").trim().toLowerCase();
   let rows = rawRows.filter((r) => {
     if (!q || !r || typeof r !== "object") return true;
-    return Object.values(r).some((v) => String(v ?? "").toLowerCase().includes(q));
+    return Object.entries(r).some(([k, v]) => k !== "clipUrl" && String(v ?? "").toLowerCase().includes(q));
   });
 
   if (state.sortKey) {
@@ -935,16 +961,29 @@ function buildScoringTableHtml({
     })
     .join("");
 
+  const hasAnyClip = rawRows.some((r) => safeClipUrl(r && r.clipUrl));
+
   const bodyHtml = rows.length
     ? rows
         .map((r) => {
+          const clipUrl = safeClipUrl(r && r.clipUrl);
           const cells = cols
             .map((c) => {
               const tdCls = state.sortKey === c.key ? ' class="sorted-col"' : "";
-              return `<td data-col="${escapeHtml(c.key)}"${tdCls}>${escapeHtml(r[c.key] ?? "")}</td>`;
+              let inner = escapeHtml(r[c.key] ?? "");
+              if (c.key === "goalType" && hasAnyClip) {
+                const btn = clipUrl
+                  ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`
+                  : `<span class="scoring-clip-spacer" aria-hidden="true"></span>`;
+                inner = `<div class="scoring-goaltype"><span class="scoring-goaltype-text">${inner}</span>${btn}</div>`;
+              }
+              return `<td data-col="${escapeHtml(c.key)}"${tdCls}>${inner}</td>`;
             })
             .join("");
-          return `<tr>${cells}</tr>`;
+          const rowAttrs = clipUrl
+            ? ` class="scoring-clip-row" data-clip-url="${escapeHtml(clipUrl)}" tabindex="0" title="Watch goal clip"`
+            : "";
+          return `<tr${rowAttrs}>${cells}</tr>`;
         })
         .join("")
     : `<tr><td colspan="${cols.length}">No matching rows.</td></tr>`;
