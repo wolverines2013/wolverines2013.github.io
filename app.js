@@ -1239,7 +1239,7 @@ function stripHash(v) {
 function wrapGoalClipLink(innerHtml, clipUrl) {
   const url = String(clipUrl || "");
   if (!url.startsWith("https://drive.google.com/")) return innerHtml;
-  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip">${innerHtml}<img src="/images/play.jpg" alt="" class="cc-clip-icon" aria-hidden="true" /></a>`;
+  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip">${innerHtml}<img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`;
 }
 
 function renderGameScoringSummary(scoringSummary) {
