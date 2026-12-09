@@ -65,17 +65,6 @@ const COLUMNS = {
     { key: "g33Ga", label: "GA", goalieGroup: "33" },
     { key: "g33SvPct", label: "SV%", goalieGroup: "33" }
   ],
-  specialTeams: [
-    { key: "label", label: "" },
-    { key: "value", label: "" }
-  ],
-  goalies: [
-    { key: "goalie", label: "Goalie" },
-    { key: "games", label: "Games" },
-    { key: "saves", label: "Saves" },
-    { key: "ga", label: "GA" },
-    { key: "svPct", label: "SV %" }
-  ],
   summary: [
     { key: "game", label: "Game" },
     { key: "opponent", label: "Opponent" },
@@ -85,10 +74,6 @@ const COLUMNS = {
     { key: "shotsDiff", label: "SOG Diff" },
     { key: "foDiff", label: "FO Diff" }
   ],
-  coachesCorner: [
-    { key: "topic", label: "Topic" },
-    { key: "notes", label: "Notes" }
-  ]
 };
 
 const MOBILE_SCORING_LABELS = {
@@ -131,8 +116,6 @@ const GAME_PLAYER_COLS = [
   { key: "sog3rd", label: "SOG", subLabel: "(3rd)" },
   { key: "ppSog", label: "PP", subLabel: "(sog)" }
 ];
-
-const EXCLUDED_GOALIE_NUMBERS = new Set(["30", "33"]);
 
 const SEASON_TOTALS_DESC_TIEBREAKERS = {
   gp: [
@@ -238,7 +221,14 @@ const SEASON_TOTALS_DESC_TIEBREAKERS = {
 };
 
 const state = {
+  rawData: null,
   data: null,
+  toggles: {
+    all: false,
+    regular: true,
+    tourneys: false,
+    playoffs: false
+  },
   activeTab: "playerSeasonTotals",
   search: "",
   scoringSearch: {
@@ -248,6 +238,7 @@ const state = {
   goaliesSearch: "",
   sortKey: null,
   sortAsc: true,
+  gameLabels: new Map(),
   expandedGames: new Set(),
   gameSubSort: new Map()
 };
@@ -256,6 +247,7 @@ const els = {
   title: document.getElementById("page-title"),
   subtitle: document.getElementById("page-subtitle"),
   summaryCards: document.getElementById("summary-cards"),
+  scopeSwitches: Array.from(document.querySelectorAll(".scope-switch")),
   tabButtons: Array.from(document.querySelectorAll(".tab-btn")),
   controlsRow: document.querySelector(".controls-row"),
   searchInput: document.getElementById("search-input"),
@@ -449,6 +441,262 @@ function promptForAccessCode(envelope, onUnlocked) {
   });
 }
 
+/* ==========================================================================
+   Data layer
+   data.json holds flat per-game rows (each tagged with its game id). The
+   toggles pick which games are included and everything is added up here, so
+   any combination of Regular / Tourneys / Playoffs (or All) just works.
+   Game ids: G1.. = regular, T1-G1.. = tourneys, PO-G1.. = playoffs.
+   ========================================================================== */
+const SCOPE_KEYS = ["regular", "tourneys", "playoffs"];
+const SCOPE_BLOCKS = { regular: ["regular"], tourneys: ["tourney1", "tourney2"], playoffs: ["playoffs"] };
+const GOALIE_NUMBERS = ["30", "33"];
+
+function scopeOfGame(id) {
+  switch (String(id ?? "").trim().charAt(0).toUpperCase()) {
+    case "G": return "regular";
+    case "T": return "tourneys";
+    case "P": return "playoffs";
+    default: return null;
+  }
+}
+
+function getActiveScopes(toggles) {
+  if (toggles.all) return [...SCOPE_KEYS];
+  const active = SCOPE_KEYS.filter((k) => toggles[k]);
+  return active.length ? active : ["regular"];
+}
+
+function formatClock(totalSec) {
+  const s = Math.round(totalSec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  return `${h}:${String(m).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+}
+
+function formatSvPct(sv, ga) {
+  const shots = sv + ga;
+  if (shots <= 0) return ".000";
+  const pct = sv / shots;
+  return pct >= 1 ? "1.000" : pct.toFixed(3).replace(/^0/, "");
+}
+
+function formatFoPct(fow, fot) {
+  return fot > 0 ? `${((fow / fot) * 100).toFixed(1)}%` : "0.0%";
+}
+
+const SKATER_SUM_FIELDS = ["g", "a", "pts", "plusMinus", "pim", "sog", "fow", "fol", "fot"];
+
+// Season totals per skater. GP = games played (not absent); FO% from total FOW / FOT.
+function aggregatePlayers(skaterRows) {
+  const byPlayer = new Map();
+  for (const r of skaterRows) {
+    if (!byPlayer.has(r.player)) {
+      byPlayer.set(r.player, { player: r.player, gp: 0, ...Object.fromEntries(SKATER_SUM_FIELDS.map((f) => [f, 0])) });
+    }
+    if (r.absent) continue;
+    const d = byPlayer.get(r.player);
+    d.gp += 1;
+    for (const f of SKATER_SUM_FIELDS) d[f] += Number(r[f]) || 0;
+  }
+  return [...byPlayer.values()]
+    .map((d) => ({ ...d, foPct: formatFoPct(d.fow, d.fot) }))
+    .sort(
+      (a, b) =>
+        b.pts - a.pts ||
+        b.g - a.g ||
+        b.a - a.a ||
+        (parseSortableNumber(a.player) || 999) - (parseSortableNumber(b.player) || 999)
+    );
+}
+
+// Season totals per goalie. SV% = SV / (SV + GA).
+function aggregateGoalies(goalieRows) {
+  return GOALIE_NUMBERS.map((num) => {
+    const rows = goalieRows.filter((r) => r.goalie === num);
+    const sv = rows.reduce((t, r) => t + (Number(r.sv) || 0), 0);
+    const ga = rows.reduce((t, r) => t + (Number(r.ga) || 0), 0);
+    return { goalie: num, gp: rows.length, sv, ga, svPct: formatSvPct(sv, ga) };
+  });
+}
+
+// One row per game for the Goalies > Game by Game table.
+function buildGoalieGameRows(games, goalieRows) {
+  return games.map((g) => {
+    const { result, score } = parseGameResultAndScore(g.result);
+    const row = { game: g.game, opponent: g.opponent, result, score };
+    for (const num of GOALIE_NUMBERS) {
+      const played = goalieRows.find((r) => r.game === g.game && r.goalie === num);
+      row[`g${num}Sv`] = played ? played.sv : "";
+      row[`g${num}Ga`] = played ? played.ga : "";
+      row[`g${num}SvPct`] = played ? played.svPct : "";
+    }
+    return row;
+  });
+}
+
+// Absent players show "-" in the per-game table (they never count toward totals).
+function formatSkaterGameRow(r) {
+  if (!r.absent) return r;
+  const dash = Object.fromEntries(
+    [...SKATER_SUM_FIELDS, "foPct", "sog1st", "sog2nd", "sog3rd", "ppSog"].map((f) => [f, "-"])
+  );
+  return { ...r, ...dash };
+}
+
+function sumBlocks(blocks, scopes) {
+  const names = scopes.flatMap((s) => SCOPE_BLOCKS[s]);
+  const total = { w: 0, l: 0, t: 0, ppSec: 0, ppShots: 0, ppGoals: 0, pkSec: 0, pkGa: 0 };
+  for (const n of names) {
+    for (const k of Object.keys(total)) total[k] += Number(blocks?.[n]?.[k]) || 0;
+  }
+  return total;
+}
+
+function buildKpis(t, goalsFor, goalsAgainst) {
+  return {
+    record: `${t.w}-${t.l}-${t.t}`,
+    goalsScoredAgainst: `${goalsFor.length} - ${goalsAgainst.length}`,
+    totalPowerPlayTime: formatClock(t.ppSec),
+    powerPlayGoalsScored: String(t.ppGoals)
+  };
+}
+
+function buildSpecialTeams(t) {
+  const ppMin = t.ppSec / 60;
+  const pkMin = t.pkSec / 60;
+  return {
+    powerPlay: [
+      { label: "Power Play Minutes", value: formatClock(t.ppSec) },
+      { label: "Power Play Shots", value: t.ppShots },
+      { label: "Power Play Goals", value: t.ppGoals },
+      { label: "Avg Minutes per PP Goal Scored", value: t.ppGoals > 0 ? formatClock(t.ppSec / t.ppGoals) : "-" },
+      { label: "Power Play Shots per Minute", value: ppMin > 0 ? (t.ppShots / ppMin).toFixed(2) : "-" }
+    ],
+    penaltyKill: [
+      { label: "Penalty Kill Minutes", value: formatClock(t.pkSec) },
+      { label: "Penalty Kill Goals Against", value: t.pkGa },
+      { label: "Avg Minutes per PK Goal Against", value: t.pkGa > 0 && pkMin > 0 ? formatClock(t.pkSec / t.pkGa) : "-" }
+    ]
+  };
+}
+
+function resolveDataForToggles(raw, toggles) {
+  if (!raw) return null;
+  if (!Array.isArray(raw.games) || !Array.isArray(raw.skaterGames)) {
+    throw new Error("data.json is in the old format. Re-run build_data.py (push to GitHub) to regenerate it.");
+  }
+
+  const scopes = getActiveScopes(toggles);
+  const inScope = (r) => scopes.includes(scopeOfGame(r?.game));
+  const games = raw.games.filter(inScope);
+  const skaterRows = raw.skaterGames.filter(inScope);
+  const goalieRows = (raw.goalieGames || []).filter(inScope);
+  const goalsFor = (raw.goalsFor || []).filter(inScope);
+  const goalsAgainst = (raw.goalsAgainst || []).filter(inScope);
+  const totals = sumBlocks(raw.teamBlocks, scopes);
+  const cc = raw.coachesCorner || {};
+
+  return {
+    meta: raw.meta,
+    kpis: buildKpis(totals, goalsFor, goalsAgainst),
+    playerSeasonTotals: aggregatePlayers(skaterRows),
+    gameDetails: skaterRows.map(formatSkaterGameRow),
+    goalsFor,
+    goalsAgainst,
+    specialTeams: buildSpecialTeams(totals),
+    goalieSeasonTotals: aggregateGoalies(goalieRows),
+    goalieGameByGame: buildGoalieGameRows(games, goalieRows),
+    summary: games,
+    coachesCorner: {
+      seasonAnalysis: (cc.seasons || {})[scopes.join("+")] || {},
+      games: [...(cc.games || [])].filter(inScope).reverse() // newest first
+    }
+  };
+}
+
+// Short game ids (all screen sizes): G1..G34, P1..P29, T1..Tn.
+// Tournament games are numbered in order across both tournaments (T1-G1..T1-Gn, then T2-G1..),
+// counting only games that were actually played.
+function buildGameLabels(games) {
+  const labels = new Map();
+  const num = (id, re) => Number((String(id).match(re) || [])[1]) || 0;
+  const tourneys = games
+    .filter((g) => scopeOfGame(g.game) === "tourneys")
+    .sort((a, b) => num(a.game, /^T(\d+)/i) - num(b.game, /^T(\d+)/i) || num(a.game, /G(\d+)$/i) - num(b.game, /G(\d+)$/i));
+  tourneys.forEach((g, i) => labels.set(g.game, `T${i + 1}`));
+  for (const g of games) {
+    const scope = scopeOfGame(g.game);
+    if (scope === "playoffs") labels.set(g.game, `P${num(g.game, /(\d+)$/)}`);
+    else if (scope === "regular") labels.set(g.game, g.game);
+  }
+  return labels;
+}
+
+function displayGameId(id) {
+  return state.gameLabels?.get(id) || id;
+}
+
+// Game id cell content (HTML). When more than one game type is showing, the id becomes a
+// coloured pill: Regular = blue, Tourneys = purple, Playoffs = orange.
+function gameCellHtml(id) {
+  const label = escapeHtml(displayGameId(id));
+  if (getActiveScopes(state.toggles).length < 2) return label;
+  const scope = scopeOfGame(id);
+  return scope ? `<span class="game-pill game-pill-${scope}">${label}</span>` : label;
+}
+
+function syncScopeLegend() {
+  const bar = document.querySelector(".scope-bar");
+  if (!bar) return;
+  let legend = document.getElementById("scope-legend");
+  if (!legend) {
+    legend = document.createElement("div");
+    legend.id = "scope-legend";
+    legend.className = "scope-legend";
+    legend.setAttribute("aria-hidden", "true");
+    bar.insertAdjacentElement("afterend", legend);
+  }
+  const active = getActiveScopes(state.toggles);
+  const names = { regular: "Regular", tourneys: "Tourneys", playoffs: "Playoffs" };
+  legend.innerHTML = active.map((k) => `<span class="legend-item"><i class="legend-dot game-pill-${k}"></i>${names[k]}</span>`).join("");
+  legend.classList.toggle("hidden", active.length < 2);
+}
+
+function syncScopeSwitchUi() {
+  syncScopeLegend();
+  els.scopeSwitches.forEach((btn) => {
+    const isOn = Boolean(state.toggles[btn.dataset.scope]);
+    btn.classList.toggle("is-on", isOn);
+    btn.setAttribute("aria-checked", String(isOn));
+  });
+}
+
+// Rules: "All Games" excludes the others; turning on any other turns "All" off;
+// turning everything off falls back to "All Games".
+function handleScopeSwitchClick(scopeKey) {
+  if (!Object.prototype.hasOwnProperty.call(state.toggles, scopeKey)) return;
+  const t = state.toggles;
+
+  if (scopeKey === "all") {
+    state.toggles = t.all
+      ? { all: false, regular: true, tourneys: false, playoffs: false }
+      : { all: true, regular: false, tourneys: false, playoffs: false };
+  } else {
+    const next = { ...t, all: false, [scopeKey]: !t[scopeKey] };
+    state.toggles = SCOPE_KEYS.some((k) => next[k])
+      ? next
+      : { all: true, regular: false, tourneys: false, playoffs: false };
+  }
+
+  state.expandedGames.clear();
+  syncScopeSwitchUi();
+  if (!state.rawData) return;
+  state.data = resolveDataForToggles(state.rawData, state.toggles);
+  renderSummary(state.data);
+  renderTable();
+}
+
 function safeClipUrl(url) {
   const u = String(url || "");
   return u.startsWith("https://drive.google.com/") ? u : "";
@@ -462,9 +710,9 @@ function openGoalClip(url) {
 function handleScoringClipClick(e) {
   const row = e.target && e.target.closest ? e.target.closest("tr.scoring-clip-row") : null;
   if (!row) return;
-  if (e.target.closest("a")) return; // the play button link opens the clip itself
+  if (e.target.closest("a")) return;
   const sel = window.getSelection ? String(window.getSelection()) : "";
-  if (sel.length > 0) return; // the user is selecting text, not clicking through
+  if (sel.length > 0) return;
   openGoalClip(row.dataset.clipUrl);
 }
 
@@ -697,61 +945,19 @@ function isValidSummaryRow(row) {
 }
 
 function buildGameDetailsRows(data) {
-  const playerRows = Array.isArray(data?.gameDetails) ? data.gameDetails : [];
-  const summaryRows = Array.isArray(data?.summary)
-    ? data.summary.filter(isValidSummaryRow)
-    : [];
-
-  const summaryByGame = new Map();
-  for (const s of summaryRows) {
-    const gKey = String(s?.game ?? "").trim();
-    if (gKey && !summaryByGame.has(gKey)) {
-      summaryByGame.set(gKey, s);
-    }
-  }
-
-  const seenGames = new Set();
-  const gamesPlayed = [];
-
-  for (const row of playerRows) {
-    const gameVal = String(row?.game ?? "").trim();
-    if (!gameVal || seenGames.has(gameVal)) continue;
-
-    const summaryMatch = summaryByGame.get(gameVal);
-    const vsVal = String(row?.opponent ?? summaryMatch?.opponent ?? "").trim();
-    const rawResult = String(row?.result ?? summaryMatch?.result ?? "").trim();
-    const { result, score } = parseGameResultAndScore(rawResult);
-
-    if (!vsVal || !score) continue;
-
-    seenGames.add(gameVal);
-    gamesPlayed.push({
-      game: gameVal,
-      vs: vsVal,
-      result,
-      score
-    });
-  }
-
-  return gamesPlayed;
+  return (Array.isArray(data?.summary) ? data.summary : [])
+    .map((g) => {
+      const { result, score } = parseGameResultAndScore(g.result);
+      return { game: g.game, vs: g.opponent, result, score };
+    })
+    .filter((r) => r.vs && r.score);
 }
 
 function getGamePlayerRows(data, gameId) {
-  const rows = Array.isArray(data?.gameDetails) ? data.gameDetails : [];
   const target = String(gameId ?? "").trim();
-  const goalieNums = new Set(EXCLUDED_GOALIE_NUMBERS);
-
-  const goaliesTab = Array.isArray(data?.goalies) ? data.goalies : [];
-  for (const g of goaliesTab) {
-    const id = String(g?.goalie ?? g?.player ?? g?.number ?? "").trim().replace(/^#/, "");
-    if (id) goalieNums.add(id);
-  }
-
-  return rows.filter((r) => {
-    if (String(r?.game ?? "").trim() !== target) return false;
-    const num = String(r?.player ?? "").trim().replace(/^#/, "");
-    return !goalieNums.has(num);
-  });
+  return (Array.isArray(data?.gameDetails) ? data.gameDetails : []).filter(
+    (r) => String(r?.game ?? "").trim() === target
+  );
 }
 
 function sortGamePlayerRows(playerRows, sort) {
@@ -808,16 +1014,10 @@ function renderGameSubtable(playerRows, gameId) {
     </div>`;
 }
 
-function normalizeGameKey(val) {
-  const s = String(val ?? "").trim();
-  const m = s.match(/^(?:game\s*|g)?0*(\d+)$/i);
-  return m ? m[1] : s;
-}
-
 function getScoringSummaryForGame(data, gameId) {
   const games = Array.isArray(data?.coachesCorner?.games) ? data.coachesCorner.games : [];
-  const target = normalizeGameKey(gameId);
-  const match = games.find((g) => normalizeGameKey(g?.game) === target);
+  const target = String(gameId ?? "").trim();
+  const match = games.find((g) => String(g?.game ?? "").trim() === target);
   return match && match.scoringSummary ? match.scoringSummary : null;
 }
 
@@ -970,7 +1170,7 @@ function buildScoringTableHtml({
           const cells = cols
             .map((c) => {
               const tdCls = state.sortKey === c.key ? ' class="sorted-col"' : "";
-              let inner = escapeHtml(r[c.key] ?? "");
+              let inner = c.key === "game" ? gameCellHtml(r.game) : escapeHtml(r[c.key] ?? "");
               if (c.key === "goalType" && hasAnyClip) {
                 const btn = clipUrl
                   ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`
@@ -1183,7 +1383,7 @@ function buildGoalieGameByGameTableHtml(cols, rawRows, rows) {
             .map((c) => {
               const tdCls = state.sortKey === c.key ? ' class="sorted-col"' : "";
               const groupAttr = c.goalieGroup ? ` data-goalie-group="${escapeHtml(c.goalieGroup)}"` : "";
-              return `<td data-col="${escapeHtml(c.key)}"${groupAttr}${tdCls}>${escapeHtml(normalizedRow[c.key] ?? "")}</td>`;
+              return `<td data-col="${escapeHtml(c.key)}"${groupAttr}${tdCls}>${c.key === "game" ? gameCellHtml(normalizedRow.game) : escapeHtml(normalizedRow[c.key] ?? "")}</td>`;
             })
             .join("");
           return `<tr${rowAttr}>${cells}</tr>`;
@@ -1339,19 +1539,7 @@ function renderCoachesCornerView() {
 
   const cc = state.data?.coachesCorner || {};
   const season = cc.seasonAnalysis || {};
-  const allGames = Array.isArray(cc.games)
-    ? [...cc.games].sort((a, b) => {
-        const keyA = String(a?.game ?? "").replace(/^(?:game\s*|g)?0*(\d+)$/i, "$1");
-        const keyB = String(b?.game ?? "").replace(/^(?:game\s*|g)?0*(\d+)$/i, "$1");
-        const numA = Number(keyA);
-        const numB = Number(keyB);
-        const bothNum = Number.isInteger(numA) && Number.isInteger(numB) && /^\d+$/.test(keyA) && /^\d+$/.test(keyB);
-        if (bothNum && numA !== numB) {
-          return numB - numA;
-        }
-        return String(b?.game ?? "").localeCompare(String(a?.game ?? ""), undefined, { numeric: true });
-      })
-    : [];
+  const allGames = Array.isArray(cc.games) ? cc.games : [];
 
   const seasonHtml = `
     <section class="cc-season-panel">
@@ -1517,7 +1705,7 @@ function renderTable() {
                   isGameTab && c.key === "game"
                     ? `<span class="expand-indicator">${isExpanded ? "▲" : "▼"}</span>`
                     : "";
-                return `<td data-col="${escapeHtml(c.key)}"${outcomeAttr}${tdCls}>${indicator}${escapeHtml(r[c.key] ?? "")}</td>`;
+                return `<td data-col="${escapeHtml(c.key)}"${outcomeAttr}${tdCls}>${indicator}${c.key === "game" ? gameCellHtml(r.game) : escapeHtml(r[c.key] ?? "")}</td>`;
               })
               .join("")}
           </tr>`;
@@ -1566,7 +1754,14 @@ function handleSortHeaderClick(e) {
 }
 
 function applyUnlockedData(data) {
-  state.data = data;
+  state.rawData = data;
+  state.gameLabels = buildGameLabels(Array.isArray(data.games) ? data.games : []);
+  try {
+    state.data = resolveDataForToggles(data, state.toggles);
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
 
   if (els.title) {
     els.title.textContent = `${data.meta?.team || "Wolverines"} Stats`;
@@ -1574,12 +1769,15 @@ function applyUnlockedData(data) {
   if (data.meta?.subtitle && els.subtitle) {
     els.subtitle.textContent = data.meta.subtitle;
   }
-  renderSummary(data);
+  syncScopeSwitchUi();
+  renderSummary(state.data);
   renderTable();
 }
 
 async function load() {
   clearError();
+  syncScopeSwitchUi();
+
   if (window.location.protocol === "file:") {
     showError(
       "Opened via file:// — browsers block fetch() on local files. Run `python -m http.server 8000` in C:\\wolverines2013 and open http://localhost:8000"
@@ -1618,6 +1816,12 @@ async function load() {
     showError(`Could not load data.json: ${err.message}`);
   }
 }
+
+els.scopeSwitches.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    handleScopeSwitchClick(btn.dataset.scope);
+  });
+});
 
 els.tabButtons.forEach((btn) => {
   btn.addEventListener("click", () => {

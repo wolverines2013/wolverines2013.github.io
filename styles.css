@@ -11,6 +11,14 @@
   --navy-ink: #081f5c;
   --danger-bg: #5c1118;
   --danger-border: #ef4444;
+  --switch-off-track: #c8ccd2;
+  --switch-off-ring: #b5bac2;
+  --switch-off-knob: #6b7280;
+  --switch-off-knob-border: #4b5563;
+  --switch-on-track: #ffd04d;
+  --switch-on-ring: #eab308;
+  --switch-on-knob: #a16207;
+  --switch-on-knob-border: #854d0e;
   --radius: 10px;
 }
 
@@ -107,6 +115,79 @@ img.team-logo {
   margin-top: 0.25rem;
   color: #ffffff;
   text-align: center;
+}
+
+.scope-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  background: var(--navy-dark);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.55rem 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.scope-toggle-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.scope-toggle-label {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: #ffffff;
+  user-select: none;
+}
+
+.scope-switch {
+  --sw-w: 44px;
+  --sw-h: 24px;
+  --sw-pad: 2px;
+  --sw-knob: calc(var(--sw-h) - (var(--sw-pad) * 2));
+
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: var(--sw-w);
+  height: var(--sw-h);
+  padding: var(--sw-pad);
+  border-radius: 999px;
+  border: 1.5px solid var(--switch-off-ring);
+  background: var(--switch-off-track);
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.scope-switch:focus-visible {
+  outline: 2px solid var(--yellow-bright);
+  outline-offset: 2px;
+}
+
+.scope-switch-knob {
+  display: block;
+  width: var(--sw-knob);
+  height: var(--sw-knob);
+  border-radius: 50%;
+  background: var(--switch-off-knob);
+  border: 1px solid var(--switch-off-knob-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  transform: translateX(0);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.scope-switch.is-on {
+  background: var(--switch-on-track);
+  border-color: var(--switch-on-ring);
+}
+
+.scope-switch.is-on .scope-switch-knob {
+  background: var(--switch-on-knob);
+  border-color: var(--switch-on-knob-border);
+  transform: translateX(calc(var(--sw-w) - var(--sw-knob) - (var(--sw-pad) * 2) - 3px));
 }
 
 .tab-bar {
@@ -297,7 +378,6 @@ table[data-tab="gameDetails"] th[data-spacer="true"]:hover {
   cursor: default;
 }
 
-/* Summary tab color schema */
 table[data-tab="summary"] th[data-col="opponent"],
 table[data-tab="summary"] td[data-col="opponent"] {
   border-right: 2px solid var(--navy-dark);
@@ -387,7 +467,6 @@ tbody tr:hover {
   background: rgba(253, 185, 19, 0.14);
 }
 
-/* Special Teams centered card */
 .special-teams-card {
   background: var(--navy-card);
   border: 1px solid var(--border);
@@ -483,7 +562,6 @@ table.special-teams-mini-table.goals-against-theme tbody tr:hover {
   background-color: rgba(248, 113, 113, 0.34);
 }
 
-/* Scoring dual tables */
 .scoring-dual-tables {
   display: flex;
   flex-direction: column;
@@ -607,7 +685,6 @@ table.scoring-table tr.group-header-row th.ice-group-th:hover {
   letter-spacing: 0.04em;
 }
 
-/* Goalies dual tables */
 .goalies-dual-tables {
   display: flex;
   flex-direction: column;
@@ -955,7 +1032,6 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.88rem;
 }
 
-/* Coach's Corner view */
 .coaches-corner-view {
   display: flex;
   flex-direction: column;
@@ -1186,7 +1262,6 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   font-size: 0.82rem;
 }
 
-/* Goal lines that link to a Google Drive clip */
 .cc-goal-link {
   display: block;
   color: inherit;
@@ -1202,7 +1277,6 @@ table.game-subtable tbody tr[data-player="91"] td:first-child {
   background: rgba(255, 255, 255, 0.1);
 }
 
-/* Scoring tab: clickable goal rows with a play button on the right of the Goal Type cell */
 table.scoring-table tbody tr.scoring-clip-row {
   cursor: pointer;
 }
@@ -1257,7 +1331,6 @@ table.scoring-table tbody tr.scoring-clip-row:focus-visible {
   font-size: 0.88rem;
 }
 
-/* Hide the horizontal scrollbar on tables (swipe / trackpad / shift+wheel still scroll) */
 .table-wrap,
 .game-subtable-wrap {
   scrollbar-width: none;
@@ -1269,7 +1342,6 @@ table.scoring-table tbody tr.scoring-clip-row:focus-visible {
   display: none;
 }
 
-/* Sortable headers in the per-game player stats table */
 table.game-subtable thead th[data-sort-key] {
   cursor: pointer;
   user-select: none;
@@ -1288,7 +1360,6 @@ table.game-subtable .sub-sort-arrow {
   margin-left: 0.2rem;
 }
 
-/* Scoring summary inside the Game Details drawer */
 .game-drawer-content .cc-scoring-summary {
   margin: 0.85rem 0 0;
 }
@@ -1318,7 +1389,6 @@ table.game-subtable {
   min-width: 680px;
 }
 
-/* Access code gate */
 body.gate-locked > :not(#access-gate-overlay) {
   filter: blur(8px);
   pointer-events: none;
@@ -1437,22 +1507,50 @@ body.gate-locked > :not(#access-gate-overlay) {
 
   .cards-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
-    margin: 0.85rem 0;
+    gap: 0.45rem;
+    margin: 0.65rem 0;
   }
 
   .card {
-    padding: 0.65rem 0.5rem;
+    border-top-width: 3px;
+    padding: 0.4rem 0.45rem;
+    line-height: 1.15;
   }
 
   .card-label {
-    font-size: 0.68rem;
-    letter-spacing: 0.02em;
+    font-size: 0.62rem;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
   }
 
   .card-value {
-    font-size: 1.15rem;
-    margin-top: 0.15rem;
+    font-size: 1rem;
+    margin-top: 0.1rem;
+    line-height: 1.15;
+  }
+
+.scope-bar {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 0.25rem;
+    padding: 0.4rem 0.45rem;
+    margin-bottom: 0.6rem;
+  }
+
+  .scope-toggle-item {
+    gap: 0.22rem;
+    flex-shrink: 0;
+  }
+
+  .scope-toggle-label {
+    font-size: 0.66rem;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .scope-switch {
+    --sw-w: 28px;
+    --sw-h: 16px;
   }
 
   .tab-bar {
@@ -1568,7 +1666,6 @@ body.gate-locked > :not(#access-gate-overlay) {
     background-color: rgba(253, 185, 19, 0.14);
   }
 
-  /* Sticky first cell needs an opaque base, so layer the row tint on top of it */
   tr.game-row:hover td:first-child {
     background-image: linear-gradient(rgba(253, 185, 19, 0.14), rgba(253, 185, 19, 0.14));
   }
@@ -1652,5 +1749,118 @@ body.gate-locked > :not(#access-gate-overlay) {
   .special-teams-card {
     padding: 0.9rem 0.75rem;
     margin-bottom: 1.5rem;
+  }
+}
+/* Mobile: keep the Game column as narrow as possible (ids are G1, T12, P29 at most) */
+@media (max-width: 640px) {
+  .table-wrap table:not([data-tab="gameDetails"]) th[data-col="game"],
+  .table-wrap table:not([data-tab="gameDetails"]) td[data-col="game"],
+  table.goalies-game-table th[data-col="game"],
+  table.goalies-game-table td[data-col="game"],
+  table.scoring-table th[data-col="game"],
+  table.scoring-table td[data-col="game"] {
+    width: 2.4rem;
+    min-width: 0;
+    padding-left: 0.3rem;
+    padding-right: 0.3rem;
+    white-space: nowrap;
+  }
+
+  .table-wrap table[data-tab="gameDetails"] th[data-col="game"],
+  .table-wrap table[data-tab="gameDetails"] td[data-col="game"] {
+    width: 3.4rem;
+    white-space: nowrap;
+  }
+}
+
+/* Center everything in tables: the sort arrow no longer takes up layout space,
+   so header labels sit exactly in the middle of their columns. */
+th, td {
+  text-align: center;
+}
+
+.th-inner,
+table[data-tab="gameDetails"] .th-inner {
+  position: relative;
+  display: inline-block;
+}
+
+.sort-arrow,
+table[data-tab="gameDetails"] .sort-arrow {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  width: auto;
+  margin-left: 0.25rem;
+  transform: translateY(-50%);
+  font-size: 0.7rem;
+  line-height: 1;
+}
+
+table.game-subtable .th-row {
+  position: relative;
+}
+
+table.game-subtable .sub-sort-arrow {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  margin-left: 0.15rem;
+  transform: translateY(-50%);
+}
+
+table.special-teams-mini-table td.st-label-cell {
+  text-align: center;
+}
+
+/* Game type pills (shown only when more than one game type is on screen) */
+:root {
+  --game-regular: #5b8dc9;
+  --game-tourneys: #9b6bdb;
+  --game-playoffs: #f08a24;
+}
+
+.game-pill {
+  display: inline-block;
+  min-width: 2rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  font-size: 0.8em;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.game-pill-regular { background: var(--game-regular); }
+.game-pill-tourneys { background: var(--game-tourneys); }
+.game-pill-playoffs { background: var(--game-playoffs); color: #0b1530; }
+
+.scope-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1rem;
+  margin: -0.35rem 0 0.9rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.scope-legend.hidden { display: none; }
+
+.legend-item { display: inline-flex; align-items: center; gap: 0.35rem; }
+
+.legend-dot {
+  display: inline-block;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+}
+
+@media (max-width: 640px) {
+  .game-pill {
+    min-width: 0;
+    padding: 0.08rem 0.32rem;
+    font-size: 0.72rem;
   }
 }
