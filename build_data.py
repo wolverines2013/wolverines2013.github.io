@@ -810,7 +810,8 @@ def print_diagnostics(tabs, games, skaters, goalies, blocks):
         print(f"[Check] {scope:9s} TeamStats games={len(team_games)}  PlayerStats games={len(player_games)}  record total={record_games}")
         if team_games != player_games:
             print(f"[Check]   !! game lists differ. Only in TeamStats: {sorted(team_games - player_games)} | only in PlayerStats: {sorted(player_games - team_games)}")
-    print(f"[Check] goalie game rows: {', '.join(f'#{n}={sum(1 for r in goalies if r['goalie'] == n)}' for n in GOALIE_NUMBERS)}")
+    goalie_counts = [f"#{n}={sum(1 for r in goalies if r['goalie'] == n)}" for n in GOALIE_NUMBERS]
+    print(f"[Check] goalie game rows: {', '.join(goalie_counts)}")
 
 
 def build_payload(tabs, clips, prev, gemini, model):
