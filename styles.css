@@ -1879,7 +1879,7 @@ table.special-teams-mini-table td.st-label-cell {
    Yellow = forwards, sky blue = defence (same player numbers as the desktop rules above). */
 @media (max-width: 640px) {
   tbody tr[data-player] td:first-child {
-    background-image: linear-gradient(to right, #fdb913 4px, transparent 4px);
+    background-image: linear-gradient(to right, #fdb913 3px, transparent 3px);
   }
 
   tbody tr[data-player="9"] td:first-child,
@@ -1888,7 +1888,7 @@ table.special-teams-mini-table td.st-label-cell {
   tbody tr[data-player="50"] td:first-child,
   tbody tr[data-player="73"] td:first-child,
   tbody tr[data-player="91"] td:first-child {
-    background-image: linear-gradient(to right, #38bdf8 4px, transparent 4px);
+    background-image: linear-gradient(to right, #38bdf8 3px, transparent 3px);
   }
 }
 
