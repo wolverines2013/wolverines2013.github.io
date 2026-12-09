@@ -1703,7 +1703,7 @@ function renderTable() {
                   : "";
                 const indicator =
                   isGameTab && c.key === "game"
-                    ? `<span class="expand-indicator">${isExpanded ? "▲" : "▼"}</span>`
+                    ? `<span class="expand-indicator expand-indicator-${scopeOfGame(r.game) || "regular"}">${isExpanded ? "▲" : "▼"}</span>`
                     : "";
                 return `<td data-col="${escapeHtml(c.key)}"${outcomeAttr}${tdCls}>${indicator}${c.key === "game" ? gameCellHtml(r.game) : escapeHtml(r[c.key] ?? "")}</td>`;
               })
