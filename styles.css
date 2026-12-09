@@ -1838,7 +1838,8 @@ table.special-teams-mini-table td.st-label-cell {
 
 .scope-legend {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
+  padding-left: 0.25rem;
   gap: 1rem;
   margin: -0.35rem 0 0.9rem;
   font-size: 0.78rem;
