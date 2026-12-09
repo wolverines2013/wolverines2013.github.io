@@ -22,6 +22,64 @@
   <main class="container">
     <section id="summary-cards" class="cards-grid" aria-label="Team Summary KPIs"></section>
 
+<div class="scope-bar" role="group" aria-label="Game Type Toggles">
+      <div class="scope-toggle-item">
+        <span class="scope-toggle-label">Regular</span>
+        <button
+          type="button"
+          class="scope-switch is-on"
+          data-scope="regular"
+          role="switch"
+          aria-checked="true"
+          aria-label="Regular"
+        >
+          <span class="scope-switch-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="scope-toggle-item">
+        <span class="scope-toggle-label">Playoffs</span>
+        <button
+          type="button"
+          class="scope-switch"
+          data-scope="playoffs"
+          role="switch"
+          aria-checked="false"
+          aria-label="Playoffs"
+        >
+          <span class="scope-switch-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="scope-toggle-item">
+        <span class="scope-toggle-label">Tourneys</span>
+        <button
+          type="button"
+          class="scope-switch"
+          data-scope="tourneys"
+          role="switch"
+          aria-checked="false"
+          aria-label="Tourneys"
+        >
+          <span class="scope-switch-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <div class="scope-toggle-item">
+        <span class="scope-toggle-label">All Games</span>
+        <button
+          type="button"
+          class="scope-switch"
+          data-scope="all"
+          role="switch"
+          aria-checked="false"
+          aria-label="All Games"
+        >
+          <span class="scope-switch-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
     <nav class="tab-bar" role="tablist" aria-label="Statistics Views">
       <button class="tab-btn active" data-tab="playerSeasonTotals" role="tab" aria-selected="true">Season Totals</button>
       <button class="tab-btn" data-tab="gameDetails" role="tab" aria-selected="false">Game Details</button>
