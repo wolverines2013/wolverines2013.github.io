@@ -1712,7 +1712,7 @@ body.gate-locked > :not(#access-gate-overlay) {
 
   table.scoring-table tr.group-header-row th.ice-group-th,
   table.scoring-table tr.group-header-row th.ice-group-th:hover {
-    font-size: 0.56rem;
+    font-size: 0.62rem;
     letter-spacing: 0.01em;
   }
 
@@ -1937,5 +1937,37 @@ table.special-teams-mini-table td.st-label-cell {
   tr.game-row[data-result="LOSS"] td[data-col="result"],
   table.goalies-game-table tr[data-result="LOSS"] td[data-col="result"] {
     background-color: rgba(239, 68, 68, 0.17);
+  }
+}
+
+/* Mobile: sort arrow stays to the right of the header label on one line.
+   Only the header that is currently sorted (the one showing the arrow) gets a smaller font,
+   so label + arrow fit in its column; all other headers keep their normal size. */
+@media (max-width: 640px) {
+  .table-wrap thead th.sorted-col:not(.ice-group-th) {
+    font-size: 0.62rem;
+    letter-spacing: 0;
+  }
+
+  .table-wrap thead th .th-inner {
+    white-space: nowrap;
+  }
+
+  .th-inner .sort-arrow,
+  table[data-tab="gameDetails"] .th-inner .sort-arrow {
+    position: static;
+    display: inline-block;
+    transform: none;
+    margin: 0 0 0 0.12rem;
+    font-size: 0.5rem;
+    vertical-align: middle;
+  }
+
+  /* per-game player table inside the Game Details drawer: arrow beside the label */
+  table.game-subtable .sub-sort-arrow {
+    position: static;
+    transform: none;
+    margin-left: 0.12rem;
+    font-size: 0.5rem;
   }
 }
