@@ -672,8 +672,9 @@ function syncScopeSwitchUi() {
   });
 }
 
-// Rules: "All Games" excludes the others; turning on any other turns "All" off;
-// turning everything off falls back to "All Games".
+// Rules: turning "All Games" ON also turns ON Regular, Tourneys and Playoffs; turning it OFF
+// goes back to Regular only. Turning a single type off clears "All"; turning all three types on
+// switches "All" on; turning everything off falls back to "All Games" (all four ON).
 function handleScopeSwitchClick(scopeKey) {
   if (!Object.prototype.hasOwnProperty.call(state.toggles, scopeKey)) return;
   const t = state.toggles;
@@ -681,12 +682,15 @@ function handleScopeSwitchClick(scopeKey) {
   if (scopeKey === "all") {
     state.toggles = t.all
       ? { all: false, regular: true, tourneys: false, playoffs: false }
-      : { all: true, regular: false, tourneys: false, playoffs: false };
+      : { all: true, regular: true, tourneys: true, playoffs: true };
   } else {
-    const next = { ...t, all: false, [scopeKey]: !t[scopeKey] };
-    state.toggles = SCOPE_KEYS.some((k) => next[k])
-      ? next
-      : { all: true, regular: false, tourneys: false, playoffs: false };
+    const next = { ...t, [scopeKey]: !t[scopeKey] };
+    if (!SCOPE_KEYS.some((k) => next[k])) {
+      state.toggles = { all: true, regular: true, tourneys: true, playoffs: true };
+    } else {
+      next.all = SCOPE_KEYS.every((k) => next[k]);
+      state.toggles = next;
+    }
   }
 
   state.expandedGames.clear();
