@@ -2025,5 +2025,122 @@ window.addEventListener("resize", () => {
   renderTable();
 });
 
+/* ==========================================================================
+   Mobile "scroll sideways" hints: edge fade + chevron on any wide table that has more
+   columns off-screen, and a one-time nudge the first time each view appears.
+   ========================================================================== */
+const SCROLLER_SELECTOR = ".table-wrap, .game-subtable-wrap";
+const nudgedViews = new Set();
+let scrollHintTimer = null;
+
+function updateScrollHint(sc) {
+  const max = sc.scrollWidth - sc.clientWidth;
+  const canScroll = max > 8 && sc.offsetHeight > 12;
+  const more = { right: canScroll && sc.scrollLeft < max - 4, left: canScroll && sc.scrollLeft > 4 };
+  sc.classList.toggle("has-more-right", more.right);
+  sc.classList.toggle("has-more-left", more.left);
+  for (const side of ["left", "right"]) {
+    const chev = sc._scrollChevrons && sc._scrollChevrons[side];
+    if (!chev) continue;
+    chev.classList.toggle("is-visible", more[side]);
+    chev.hidden = !more[side];
+    if (more[side]) positionScrollChevron(sc, side);
+  }
+}
+
+// Width of the pinned first column, so the left arrow can sit just after it and never cover it.
+function frozenColumnWidth(sc) {
+  const cell = sc.querySelector("tbody tr:not(.game-expand-row) td") || sc.querySelector("thead th");
+  return cell ? Math.round(cell.getBoundingClientRect().width) : 0;
+}
+
+// Keep each arrow vertically centred on the part of the table that is actually on screen.
+function positionScrollChevron(sc, side) {
+  const chev = sc._scrollChevrons && sc._scrollChevrons[side];
+  const parent = sc.parentElement;
+  if (!chev || !parent) return;
+  const r = sc.getBoundingClientRect();
+  const visTop = Math.max(r.top, 0);
+  const visBottom = Math.min(r.bottom, window.innerHeight);
+  const center = visBottom > visTop ? (visTop + visBottom) / 2 : r.top + r.height / 2;
+  const pr = parent.getBoundingClientRect();
+  chev.style.top = `${center - pr.top - chev.offsetHeight / 2}px`;
+  chev.style.left = side === "right"
+    ? `${sc.offsetLeft + sc.offsetWidth - chev.offsetWidth - 8}px`
+    : `${sc.offsetLeft + frozenColumnWidth(sc) + 8}px`;
+}
+
+function nudgeScroller(sc) {
+  const key = state.activeTab + ":" + (sc.className || "");
+  if (nudgedViews.has(key)) return;
+  const max = sc.scrollWidth - sc.clientWidth;
+  if (max < 24 || sc.offsetHeight < 40 || sc.scrollLeft > 0) return;
+  nudgedViews.add(key);
+  const dist = Math.min(48, max);
+  const start = performance.now();
+  const dur = 1100;
+  const step = (now) => {
+    const t = Math.min((now - start) / dur, 1);
+    const wave = Math.sin(Math.PI * t); // 0 -> 1 -> 0 (slides right, then springs back)
+    sc.scrollLeft = dist * wave * wave;
+    if (t < 1 && sc.scrollLeft <= dist + 1) requestAnimationFrame(step);
+    else sc.scrollLeft = 0;
+  };
+  setTimeout(() => requestAnimationFrame(step), 500);
+}
+
+function enhanceScrollers() {
+  const mobile = isMobileViewport();
+  document.querySelectorAll(SCROLLER_SELECTOR).forEach((sc) => {
+    if (!sc._scrollHintReady) {
+      sc._scrollHintReady = true;
+      const parent = sc.parentElement;
+      if (parent && getComputedStyle(parent).position === "static") parent.style.position = "relative";
+      sc._scrollChevrons = {};
+      for (const side of ["left", "right"]) {
+        const chev = document.createElement("span");
+        chev.className = `scroll-chevron scroll-chevron-${side}`;
+        chev.setAttribute("aria-hidden", "true");
+        chev.hidden = true;
+        chev.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="${side === "right" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"}" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        parent.appendChild(chev);
+        sc._scrollChevrons[side] = chev;
+      }
+      sc.addEventListener("scroll", () => updateScrollHint(sc), { passive: true });
+    }
+    if (!mobile) {
+      sc.classList.remove("has-more-right", "has-more-left");
+      if (sc._scrollChevrons) Object.values(sc._scrollChevrons).forEach((c) => { c.classList.remove("is-visible"); c.hidden = true; });
+      return;
+    }
+    updateScrollHint(sc);
+    nudgeScroller(sc);
+  });
+}
+
+function scheduleScrollHints(delay = 60) {
+  clearTimeout(scrollHintTimer);
+  scrollHintTimer = setTimeout(enhanceScrollers, delay);
+}
+
+new MutationObserver(() => scheduleScrollHints()).observe(document.body, { childList: true, subtree: true });
+window.addEventListener("resize", () => scheduleScrollHints(150));
+let chevronRaf = 0;
+window.addEventListener("scroll", () => {
+  if (chevronRaf) return;
+  chevronRaf = requestAnimationFrame(() => {
+    chevronRaf = 0;
+    document.querySelectorAll(SCROLLER_SELECTOR).forEach((s) => {
+      if (!s._scrollChevrons) return;
+      for (const side of ["left", "right"]) {
+        if (s._scrollChevrons[side].classList.contains("is-visible")) positionScrollChevron(s, side);
+      }
+    });
+  });
+}, { passive: true });
+document.addEventListener("click", (e) => {
+  if (e.target.closest && e.target.closest("tr.game-row")) scheduleScrollHints(340);
+});
+
 decorateCoachesCornerTabButton();
 load();

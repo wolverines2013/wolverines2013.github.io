@@ -2140,3 +2140,52 @@ img.team-logo-inline[src*="west_mall_lightning"] {
     font-size: 16px;
   }
 }
+
+/* Scroll-hint arrow colours (Wolverines: faded yellow circle, navy arrow) */
+:root {
+  --hint-bg: rgba(255, 208, 77, 0.78);
+  --hint-fg: var(--navy-ink);
+}
+
+/* ---- Mobile: "scroll sideways" hints (edge fade + chevron) ---- */
+.scroll-chevron { display: none; }
+.scroll-chevron[hidden] { display: none !important; }
+
+@media (max-width: 640px) {
+  .table-wrap.has-more-right,
+  .game-subtable-wrap.has-more-right {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to right, #000 calc(100% - 34px), transparent 100%);
+  }
+  .scroll-chevron {
+    display: flex;
+    position: absolute;
+    z-index: 5;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    background: var(--hint-bg);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: var(--hint-fg);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+  .scroll-chevron.is-visible {
+    opacity: 1;
+    animation: chevron-pulse 1.6s ease-in-out infinite;
+  }
+  .scroll-chevron-left.is-visible { animation-name: chevron-pulse-left; }
+}
+
+@keyframes chevron-pulse {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(4px); }
+}
+
+@keyframes chevron-pulse-left {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(-4px); }
+}
