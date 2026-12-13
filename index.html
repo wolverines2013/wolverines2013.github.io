@@ -16,8 +16,22 @@
           <p id="page-subtitle" class="subtitle">U14A (2013)</p>
         </div>
       </div>
+      <button type="button" id="menu-btn" class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="menu-panel">
+        <span class="menu-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+      </button>
     </div>
   </header>
+
+  <div id="menu-backdrop" class="menu-backdrop" hidden></div>
+  <nav id="menu-panel" class="menu-panel" aria-label="Statistics Views" hidden>
+    <button type="button" class="menu-item active" data-tab="playerSeasonTotals">Season Totals</button>
+    <button type="button" class="menu-item" data-tab="gameDetails">Game Details</button>
+    <button type="button" class="menu-item" data-tab="scoring">Scoring</button>
+    <button type="button" class="menu-item" data-tab="specialTeams">Special Teams</button>
+    <button type="button" class="menu-item" data-tab="goalies">Goalies</button>
+    <button type="button" class="menu-item" data-tab="summary">Summary</button>
+    <button type="button" class="menu-item" data-tab="coachesCorner"><span class="cc-tab-inner"><img src="/images/glass-of-milk.png" alt="" class="cc-tab-icon cc-tab-icon-left" aria-hidden="true" /><span class="cc-tab-label">Coach's Corner</span><img src="/images/honey-pot.png" alt="" class="cc-tab-icon cc-tab-icon-right" aria-hidden="true" /></span></button>
+  </nav>
 
   <main class="container">
     <section id="summary-cards" class="cards-grid" aria-label="Team Summary KPIs"></section>
@@ -79,6 +93,8 @@
         </button>
       </div>
     </div>
+
+    <div id="view-title" class="view-title" aria-live="polite">Season Totals</div>
 
     <nav class="tab-bar" role="tablist" aria-label="Statistics Views">
       <button class="tab-btn active" data-tab="playerSeasonTotals" role="tab" aria-selected="true">Season Totals</button>
