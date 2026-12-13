@@ -95,6 +95,49 @@ const MOBILE_GOALIE_GAME_LABELS = {
   opponent: "VS"
 };
 
+const TEAM_LOGO_FILES = {
+  devils: "duffield_devils.png",
+  spitfires: "erindale_spitfires.png",
+  titans: "george_bell_titans.webp",
+  dragons: "heartland_dragons.png",
+  sharks: "humber_valley_sharks.webp",
+  wild: "lorne_park_wild.png",
+  storm: "port_credit_storm.png",
+  attack: "toronto_attack.png",
+  eagles: "toronto_eagles.webp",
+  wolverines: "toronto_wolverines.png",
+  panthers: "vaughan_panthers.png",
+  rangers: "vaughan_rangers.webp",
+  lightning: "west_mall_lightning.png",
+  wildcats: "whitby_wildcats.png",
+  warriors: "stratford_warriors.png",
+  bandits: "london_bandits.png",
+  sabres: "flamborough_sabres.png",
+  nt: "north_toronto_NT.webp",
+  mustangs: "vv_mustangs.webp"
+};
+
+// Finds a team logo from an opponent name such as "TITANS" or "George Bell Titans".
+function teamLogoSrc(name) {
+  const words = String(name || "").toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  if (!words.length) return "";
+  const last = words[words.length - 1];
+  const key = TEAM_LOGO_FILES[last] ? last : words.find((w) => TEAM_LOGO_FILES[w]);
+  return key ? `./images/${TEAM_LOGO_FILES[key]}` : "";
+}
+
+function teamLogoHtml(name) {
+  const src = teamLogoSrc(name);
+  return src
+    ? `<img class="team-logo-inline" src="${src}" alt="${escapeHtml(name)}" onerror="this.replaceWith(document.createTextNode(this.alt))" />`
+    : `<span class="team-logo-fallback">${escapeHtml(name)}</span>`;
+}
+
+function renderGameDrawerTitle(gameId, opponent) {
+  return `<span class="gd-title-full">Game ${escapeHtml(gameId)} vs ${escapeHtml(opponent)} — Player Stats</span>
+    <span class="gd-title-mobile">Player Stats — ${escapeHtml(gameId)}: ${teamLogoHtml("Wolverines")} vs ${teamLogoHtml(opponent)}</span>`;
+}
+
 function isMobileViewport() {
   return typeof window !== "undefined" && window.matchMedia("(max-width: 640px)").matches;
 }
@@ -660,7 +703,8 @@ function syncScopeLegend() {
   const active = getActiveScopes(state.toggles);
   const names = { regular: "Regular", tourneys: "Tourneys", playoffs: "Playoffs" };
   legend.innerHTML = active.map((k) => `<span class="legend-item"><i class="legend-dot game-pill-${k}"></i>${names[k]}</span>`).join("");
-  legend.classList.toggle("hidden", active.length < 2);
+  const legendTabs = ["gameDetails", "scoring", "goalies", "summary"];
+  legend.classList.toggle("hidden", active.length < 2 || !legendTabs.includes(state.activeTab));
 }
 
 function syncScopeSwitchUi() {
@@ -1580,6 +1624,7 @@ function renderCoachesCornerView() {
               <div class="cc-game-title">
                 <span class="cc-game-num">Game ${escapeHtml(g.game)}</span>
                 <span class="cc-game-vs">vs ${escapeHtml(g.opponent)}</span>
+                ${teamLogoSrc(g.opponent) ? teamLogoHtml(g.opponent) : ""}
               </div>
               <div class="cc-game-meta">
                 <span class="cc-game-result ${resCls}">${escapeHtml(g.result || "")}</span>
@@ -1726,7 +1771,7 @@ function renderTable() {
                 <div class="game-drawer-inner">
                   <div class="game-drawer-content">
                     <div class="game-drawer-header">
-                      <span>Game ${escapeHtml(gameId)} vs ${escapeHtml(r.vs)} — Player Stats</span>
+                      <span class="game-drawer-title">${renderGameDrawerTitle(gameId, r.vs)}</span>
                     </div>
                     ${renderGameSubtable(playerRows, gameId)}
                     ${scoringSummaryHtml}
@@ -1839,8 +1884,51 @@ els.tabButtons.forEach((btn) => {
     });
     syncSpecialViewsVisibility();
     renderTable();
+    syncMenuState();
+    syncScopeLegend();
   });
 });
+
+const menuBtn = document.getElementById("menu-btn");
+const menuPanel = document.getElementById("menu-panel");
+const menuBackdrop = document.getElementById("menu-backdrop");
+const viewTitleEl = document.getElementById("view-title");
+const menuItems = menuPanel ? Array.from(menuPanel.querySelectorAll(".menu-item")) : [];
+
+function syncMenuState() {
+  menuItems.forEach((it) => it.classList.toggle("active", it.dataset.tab === state.activeTab));
+  const activeBtn = els.tabButtons.find((b) => b.dataset.tab === state.activeTab);
+  const item = menuItems.find((it) => it.dataset.tab === state.activeTab);
+  if (viewTitleEl && item) viewTitleEl.textContent = item.textContent.trim();
+  void activeBtn;
+}
+
+function setMenuOpen(open) {
+  if (!menuPanel || !menuBtn) return;
+  menuPanel.hidden = !open;
+  if (menuBackdrop) menuBackdrop.hidden = !open;
+  menuBtn.setAttribute("aria-expanded", String(open));
+  menuBtn.classList.toggle("is-open", open);
+}
+
+if (menuBtn && menuPanel) {
+  menuBtn.addEventListener("click", () => setMenuOpen(menuPanel.hidden));
+  if (menuBackdrop) menuBackdrop.addEventListener("click", () => setMenuOpen(false));
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setMenuOpen(false);
+  });
+  menuItems.forEach((it) => {
+    it.addEventListener("click", () => {
+      const btn = els.tabButtons.find((b) => b.dataset.tab === it.dataset.tab);
+      if (btn) btn.click();
+      setMenuOpen(false);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  });
+  window.addEventListener("resize", () => {
+    if (!isMobileViewport()) setMenuOpen(false);
+  });
+}
 
 if (els.tableHead) {
   els.tableHead.addEventListener("click", handleSortHeaderClick);
