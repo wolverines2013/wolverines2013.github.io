@@ -596,10 +596,24 @@ function sumBlocks(blocks, scopes) {
   return total;
 }
 
-function buildKpis(t, goalsFor, goalsAgainst) {
+// Goals for/against come from the TeamStats Result column (e.g. "W 3-1": left of the dash = for, right = against).
+function sumGameScores(games) {
+  let gf = 0;
+  let ga = 0;
+  for (const g of games) {
+    const nums = String(parseGameResultAndScore(g?.result).score || g?.score || "").match(/\d+/g);
+    if (!nums || nums.length < 2) continue;
+    gf += Number(nums[0]);
+    ga += Number(nums[1]);
+  }
+  return { gf, ga };
+}
+
+function buildKpis(t, games) {
+  const { gf, ga } = sumGameScores(games);
   return {
     record: `${t.w}-${t.l}-${t.t}`,
-    goalsScoredAgainst: `${goalsFor.length} - ${goalsAgainst.length}`,
+    goalsScoredAgainst: `${gf} - ${ga}`,
     totalPowerPlayTime: formatClock(t.ppSec),
     powerPlayGoalsScored: String(t.ppGoals)
   };
@@ -642,7 +656,7 @@ function resolveDataForToggles(raw, toggles) {
 
   return {
     meta: raw.meta,
-    kpis: buildKpis(totals, goalsFor, goalsAgainst),
+    kpis: buildKpis(totals, games),
     playerSeasonTotals: aggregatePlayers(skaterRows),
     gameDetails: skaterRows.map(formatSkaterGameRow),
     goalsFor,
