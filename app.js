@@ -1190,8 +1190,8 @@ function renderSpecialTeamsView() {
   }
 
   card.innerHTML =
-    buildSpecialTeamsMiniTable("TEAM POWER-PLAY STATS", ppRows, "goals-for-theme") +
-    buildSpecialTeamsMiniTable("TEAM PENALTY KILL STATS", pkRows, "goals-against-theme");
+    buildSpecialTeamsMiniTable("POWER-PLAY STATS", ppRows, "goals-for-theme") +
+    buildSpecialTeamsMiniTable("PENALTY KILL STATS", pkRows, "goals-against-theme");
 }
 
 function getColumnHeaderLabel(col, mobileLabelMap) {
