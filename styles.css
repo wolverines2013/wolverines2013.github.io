@@ -2868,3 +2868,16 @@ img.cc-clip-img[src*="red-white-play"] {
 .gcard-clips .yt-play { width: 16px !important; height: 16px; border-radius: 0; }
 img.cc-clip-img[src*="red-white-play"] { width: 1.15rem !important; height: 1.15rem; }
 .scoring-clip-link img.cc-clip-img[src*="red-white-play"] { width: 22px !important; height: 22px; }
+
+/* Wolverines: clips use youtube-play-button.png (red button with a white border, transparent outside) */
+.yt-play,
+img.cc-clip-img[src*="youtube-play-button"] {
+  background: none;
+  border-radius: 0 !important;
+  object-fit: contain;
+}
+.goal-play .yt-play { width: auto !important; height: 34px; }
+.play-all .yt-play { width: auto !important; height: 22px; }
+.gcard-clips .yt-play { width: auto !important; height: 15px; }
+img.cc-clip-img[src*="youtube-play-button"] { width: auto !important; height: 1.2rem; }
+.scoring-clip-link img.cc-clip-img[src*="youtube-play-button"] { width: auto !important; height: 22px; }
