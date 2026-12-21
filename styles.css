@@ -67,7 +67,7 @@ img.team-logo {
   max-width: 106px;
   object-fit: contain;
   flex-shrink: 0;
-  filter: drop-shadow(0 0 1.9px rgba(255, 255, 255, 1.0)) drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.875));
+  filter: drop-shadow(0 0 2.3px rgba(255, 255, 255, 1.0)) drop-shadow(0 0 2.3px rgba(255, 255, 255, 1.0));
 }
 
 .brand-text h1 {
@@ -2100,7 +2100,7 @@ table.special-teams-mini-table td.st-label-cell {
   max-width: 40px;
   object-fit: contain;
   vertical-align: middle;
-  filter: drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.3)) drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.225));
+  filter: drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.375)) drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.281));
 }
 
 @media (max-width: 640px) {
@@ -2127,7 +2127,7 @@ table.special-teams-mini-table td.st-label-cell {
 
 /* West Mall Lightning logo: half-strength glow */
 img.team-logo-inline[src*="west_mall_lightning"] {
-  filter: drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.15)) drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.112));
+  filter: drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.188)) drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.14));
 }
 
 /* iPhone Safari zooms the page in when a text field under 16px gets focus (and stays zoomed).
@@ -2401,7 +2401,7 @@ table[data-tab="playerSeasonTotals"] tbody tr[data-player]:active td { backgroun
 .gcard-chev { margin-left: auto; display: inline-flex; color: #7f95cc; }
 .gcard-chev svg { width: 18px; height: 18px; }
 
-.app-logo { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.3)) drop-shadow(0 0 1.9px rgba(255, 255, 255, 0.225)); }
+.app-logo { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.375)) drop-shadow(0 0 2.3px rgba(255, 255, 255, 0.281)); }
 .app-logo.lg { width: 60px; height: 60px; }
 .app-logo.is-broken { visibility: hidden; }
 .app-logo-fallback {
