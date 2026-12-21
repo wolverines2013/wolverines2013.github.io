@@ -2854,3 +2854,17 @@ img.cc-clip-img[src*="youtube-play"] {
 .gcard-clips .yt-play { height: 14px; border-radius: 4px; }
 img.cc-clip-img[src*="youtube-play"] { height: 1.15rem; border-radius: 5px; }
 .scoring-clip-link img.cc-clip-img[src*="youtube-play"] { height: 20px; border-radius: 6px; }
+
+/* Wolverines: clips use red-white-play.png (square icon with its own transparent background) */
+.yt-play,
+img.cc-clip-img[src*="red-white-play"] {
+  width: auto !important;
+  background: none;
+  border-radius: 0;
+  object-fit: contain;
+}
+.goal-play .yt-play { width: 40px !important; height: 40px; border-radius: 0; }
+.play-all .yt-play { width: 24px !important; height: 24px; border-radius: 0; }
+.gcard-clips .yt-play { width: 16px !important; height: 16px; border-radius: 0; }
+img.cc-clip-img[src*="red-white-play"] { width: 1.15rem !important; height: 1.15rem; }
+.scoring-clip-link img.cc-clip-img[src*="red-white-play"] { width: 22px !important; height: 22px; }

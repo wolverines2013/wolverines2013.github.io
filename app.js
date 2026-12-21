@@ -1244,7 +1244,7 @@ function buildScoringTableHtml({
               let inner = c.key === "game" ? gameCellHtml(r.game) : escapeHtml(r[c.key] ?? "");
               if (c.key === "goalType" && hasAnyClip) {
                 const btn = clipUrl
-                  ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/youtube-play.jpg" alt="" width="22" height="22" /></a>`
+                  ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`
                   : `<span class="scoring-clip-spacer" aria-hidden="true"></span>`;
                 inner = `<div class="scoring-goaltype"><span class="scoring-goaltype-text">${inner}</span>${btn}</div>`;
               }
@@ -1549,7 +1549,7 @@ function stripHash(v) {
 function wrapGoalClipLink(innerHtml, clipUrl) {
   const url = String(clipUrl || "");
   if (!url.startsWith("https://drive.google.com/")) return innerHtml;
-  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip">${innerHtml}<img class="cc-clip-img" src="./images/youtube-play.jpg" alt="" width="22" height="22" /></a>`;
+  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip">${innerHtml}<img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`;
 }
 
 function renderGameScoringSummary(scoringSummary) {
@@ -2182,7 +2182,7 @@ const layerStack = [];
 
 const ICONS = {
   x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
-  play: '<img class="yt-play" src="./images/youtube-play.jpg" alt="" aria-hidden="true" />',
+  play: '<img class="yt-play" src="./images/red-white-play.png" alt="" aria-hidden="true" />',
   prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 };
