@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Wolverines Stats</title>
+  <meta name="theme-color" content="#081f5c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Wolverines" />
+  <link rel="apple-touch-icon" href="./images/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="./images/icon-192.png" />
+  <link rel="manifest" href="./images/manifest.webmanifest" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
@@ -34,7 +42,12 @@
   </nav>
 
   <main class="container">
-    <section id="summary-cards" class="cards-grid" aria-label="Team Summary KPIs"></section>
+    <section id="summary-cards" class="cards-grid" aria-label="Team Summary KPIs">
+      <div class="card sk-card"><div class="sk-line sm"></div><div class="sk-line lg"></div></div>
+      <div class="card sk-card"><div class="sk-line sm"></div><div class="sk-line lg"></div></div>
+      <div class="card sk-card"><div class="sk-line sm"></div><div class="sk-line lg"></div></div>
+      <div class="card sk-card"><div class="sk-line sm"></div><div class="sk-line lg"></div></div>
+    </section>
 
 <div class="scope-bar" role="group" aria-label="Game Type Toggles">
       <div class="scope-toggle-item">
@@ -79,22 +92,10 @@
         </button>
       </div>
 
-      <div class="scope-toggle-item">
-        <span class="scope-toggle-label">All Games</span>
-        <button
-          type="button"
-          class="scope-switch"
-          data-scope="all"
-          role="switch"
-          aria-checked="false"
-          aria-label="All Games"
-        >
-          <span class="scope-switch-knob" aria-hidden="true"></span>
-        </button>
-      </div>
     </div>
 
     <div id="view-title" class="view-title" aria-live="polite">Season Totals</div>
+    <p id="tap-hint" class="tap-hint">Tap a player to see their games and goal clips</p>
 
     <nav class="tab-bar" role="tablist" aria-label="Statistics Views">
       <button class="tab-btn active" data-tab="playerSeasonTotals" role="tab" aria-selected="true">Season Totals</button>
@@ -122,10 +123,18 @@
     <div class="table-wrap">
       <table>
         <thead id="table-head"></thead>
-        <tbody id="table-body"></tbody>
+        <tbody id="table-body"><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr><tr class="sk-row"><td colspan="12"><div class="sk-line"></div></td></tr></tbody>
       </table>
     </div>
   </main>
+
+  <nav id="app-tabbar" class="app-tabbar" aria-label="Main">
+    <button type="button" class="app-tab" data-tab="playerSeasonTotals"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-7"/></svg><span>Stats</span></button>
+    <button type="button" class="app-tab" data-tab="gameDetails"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 5v14M3 10h3v4H3M21 10h-3v4h3"/></svg><span>Games</span></button>
+    <button type="button" class="app-tab" data-tab="scoring"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V9l3-4h10l3 4v10"/><path d="M4 13h16M9.5 5v14M14.5 5v14"/></svg><span>Goals</span></button>
+    <button type="button" class="app-tab" data-tab="goalies"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.4-3 7.4-7 9-4-1.6-7-4.6-7-9V6z"/></svg><span>Goalies</span></button>
+    <button type="button" class="app-tab" data-tab="more"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>More</span></button>
+  </nav>
 
   <script src="./app.js"></script>
 </body>

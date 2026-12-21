@@ -305,6 +305,8 @@ let specialTeamsCard = null;
 let goaliesContainer = null;
 let coachesCornerContainer = null;
 let accessGateOverlay = null;
+let gameCardsContainer = null;
+const MOBILE_CARD_TABS = ["gameDetails", "summary", "scoring", "goalies"];
 
 function decorateCoachesCornerTabButton() {
   const ccBtn = els.tabButtons.find((b) => b.dataset.tab === "coachesCorner");
@@ -727,29 +729,30 @@ function syncScopeSwitchUi() {
     const isOn = Boolean(state.toggles[btn.dataset.scope]);
     btn.classList.toggle("is-on", isOn);
     btn.setAttribute("aria-checked", String(isOn));
+    const chip = btn.closest(".scope-toggle-item");
+    if (chip) chip.classList.toggle("is-on", isOn);
   });
 }
 
-// Rules: turning "All Games" ON also turns ON Regular, Tourneys and Playoffs; turning it OFF
-// goes back to Regular only. Turning a single type off clears "All"; turning all three types on
-// switches "All" on; turning everything off falls back to "All Games" (all four ON).
+// Rules: Regular, Playoffs and Tourneys switch on and off independently, and any mix works.
+// "All games" simply means all three are on. The last switch that is on can't be turned off;
+// it gives a small wiggle instead, so there is always something to show.
 function handleScopeSwitchClick(scopeKey) {
-  if (!Object.prototype.hasOwnProperty.call(state.toggles, scopeKey)) return;
-  const t = state.toggles;
-
-  if (scopeKey === "all") {
-    state.toggles = t.all
-      ? { all: false, regular: true, tourneys: false, playoffs: false }
-      : { all: true, regular: true, tourneys: true, playoffs: true };
-  } else {
-    const next = { ...t, [scopeKey]: !t[scopeKey] };
-    if (!SCOPE_KEYS.some((k) => next[k])) {
-      state.toggles = { all: true, regular: true, tourneys: true, playoffs: true };
-    } else {
-      next.all = SCOPE_KEYS.every((k) => next[k]);
-      state.toggles = next;
+  if (!SCOPE_KEYS.includes(scopeKey)) return;
+  const next = { ...state.toggles, [scopeKey]: !state.toggles[scopeKey] };
+  if (!SCOPE_KEYS.some((k) => next[k])) {
+    const btn = els.scopeSwitches.find((b) => b.dataset.scope === scopeKey);
+    const item = btn ? btn.closest(".scope-toggle-item") || btn : null;
+    if (item) {
+      item.classList.remove("is-locked");
+      void item.offsetWidth; // restart the animation
+      item.classList.add("is-locked");
+      setTimeout(() => item.classList.remove("is-locked"), 450);
     }
+    return;
   }
+  next.all = SCOPE_KEYS.every((k) => next[k]);
+  state.toggles = next;
 
   state.expandedGames.clear();
   syncScopeSwitchUi();
@@ -834,11 +837,12 @@ function ensureCoachesCornerContainer() {
 }
 
 function syncSpecialViewsVisibility() {
-  const isScoring = state.activeTab === "scoring";
+  const isGameCards = isMobileViewport() && MOBILE_CARD_TABS.includes(state.activeTab);
+  const isScoring = state.activeTab === "scoring" && !isGameCards;
   const isSpecialTeams = state.activeTab === "specialTeams";
-  const isGoalies = state.activeTab === "goalies";
+  const isGoalies = state.activeTab === "goalies" && !isGameCards;
   const isCoaches = state.activeTab === "coachesCorner";
-  const hideStandard = isScoring || isSpecialTeams || isGoalies || isCoaches;
+  const hideStandard = isScoring || isSpecialTeams || isGoalies || isCoaches || isGameCards;
   const hideSeasonTotalsControlsOnMobile =
     isMobileViewport() && state.activeTab === "playerSeasonTotals";
 
@@ -861,6 +865,11 @@ function syncSpecialViewsVisibility() {
   if (goaliesContainer) {
     goaliesContainer.classList.toggle("hidden", !isGoalies);
     if (!isGoalies) goaliesContainer.innerHTML = "";
+  }
+
+  if (gameCardsContainer) {
+    gameCardsContainer.classList.toggle("hidden", !isGameCards);
+    if (!isGameCards) gameCardsContainer.innerHTML = "";
   }
 
   if (coachesCornerContainer) {
@@ -1235,7 +1244,7 @@ function buildScoringTableHtml({
               let inner = c.key === "game" ? gameCellHtml(r.game) : escapeHtml(r[c.key] ?? "");
               if (c.key === "goalType" && hasAnyClip) {
                 const btn = clipUrl
-                  ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`
+                  ? `<a class="scoring-clip-link" href="${escapeHtml(clipUrl)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip"><img class="cc-clip-img" src="./images/youtube-play.jpg" alt="" width="22" height="22" /></a>`
                   : `<span class="scoring-clip-spacer" aria-hidden="true"></span>`;
                 inner = `<div class="scoring-goaltype"><span class="scoring-goaltype-text">${inner}</span>${btn}</div>`;
               }
@@ -1540,7 +1549,7 @@ function stripHash(v) {
 function wrapGoalClipLink(innerHtml, clipUrl) {
   const url = String(clipUrl || "");
   if (!url.startsWith("https://drive.google.com/")) return innerHtml;
-  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip">${innerHtml}<img class="cc-clip-img" src="./images/red-white-play.png" alt="" width="22" height="22" /></a>`;
+  return `<a class="cc-goal-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" title="Watch goal clip" aria-label="Watch goal clip">${innerHtml}<img class="cc-clip-img" src="./images/youtube-play.jpg" alt="" width="22" height="22" /></a>`;
 }
 
 function renderGameScoringSummary(scoringSummary) {
@@ -1674,6 +1683,11 @@ function renderCoachesCornerView() {
 function renderTable() {
   if (!state.data || !els.tableHead || !els.tableBody) return;
 
+  if (isMobileViewport() && MOBILE_CARD_TABS.includes(state.activeTab)) {
+    renderGameCardsView();
+    return;
+  }
+
   if (state.activeTab === "scoring") {
     renderScoringView();
     return;
@@ -1693,6 +1707,7 @@ function renderTable() {
     renderCoachesCornerView();
     return;
   }
+
 
   syncSpecialViewsVisibility();
   syncSearchPlaceholder();
@@ -1914,6 +1929,7 @@ function syncMenuState() {
   const activeBtn = els.tabButtons.find((b) => b.dataset.tab === state.activeTab);
   const item = menuItems.find((it) => it.dataset.tab === state.activeTab);
   if (viewTitleEl && item) viewTitleEl.textContent = item.textContent.trim();
+  syncTabbar();
   void activeBtn;
 }
 
@@ -2154,6 +2170,874 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 document.addEventListener("click", (e) => {
   if (e.target.closest && e.target.closest("tr.game-row")) scheduleScrollHints(340);
+});
+
+
+/* ==========================================================================
+   App-style layer (mobile first): bottom tab bar, filter chips, game cards,
+   game sheet (Goals / Players / Notes), in-site goal clip player, player profiles.
+   ========================================================================== */
+const DEFENCE_NUMBERS = ["9", "16", "26", "50", "73", "91"];
+const layerStack = [];
+
+const ICONS = {
+  x: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>',
+  play: '<img class="yt-play" src="./images/youtube-play.jpg" alt="" aria-hidden="true" />',
+  prev: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+function teamName() {
+  return state.rawData?.meta?.team || "Wolverines";
+}
+
+function cleanNum(v) {
+  return String(v ?? "").replace(/#/g, "").trim();
+}
+
+function titleCase(v) {
+  const s = String(v ?? "").trim();
+  if (s.length <= 3) return s.toUpperCase();
+  return s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+function plural(n, word) {
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
+}
+
+function goalTypeAbbr(t) {
+  const s = String(t || "").toLowerCase().replace(/[^a-z]/g, "");
+  if (s.startsWith("pow") || s === "pp") return "PP";
+  if (s.startsWith("short") || s === "sh") return "SH";
+  if (s.startsWith("empty") || s === "en") return "EN";
+  if (s.startsWith("penalty") || s === "ps") return "PS";
+  return "EV";
+}
+
+// Google Drive "view" link -> embeddable player link.
+function drivePreviewUrl(url) {
+  const u = safeClipUrl(url);
+  const m = u.match(/\/d\/([\w-]+)/) || u.match(/[?&]id=([\w-]+)/);
+  return m ? `https://drive.google.com/file/d/${m[1]}/preview` : "";
+}
+
+function scoreParts(score) {
+  const n = String(score || "").match(/\d+/g) || [];
+  return n.length >= 2 ? [n[0], n[1]] : ["-", "-"];
+}
+
+function bigLogoHtml(name, size = "", noFallback = false) {
+  const src = teamLogoSrc(name);
+  if (noFallback) {
+    return src ? `<img class="app-logo ${size}" src="${src}" alt="" onerror="this.remove()" />` : "";
+  }
+  const initials = String(name || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 2).toUpperCase() || "?";
+  return src
+    ? `<img class="app-logo ${size}" src="${src}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'app-logo app-logo-fallback ${size}',textContent:'${initials}'}))" />`
+    : `<span class="app-logo app-logo-fallback ${size}">${initials}</span>`;
+}
+
+/* ---- Layers (sheets and the clip player) with phone back-button support ---- */
+function pushLayer(el, onClose) {
+  layerStack.push({ el, onClose });
+  document.documentElement.classList.add("layer-open");
+  try {
+    history.pushState({ appLayer: layerStack.length }, "");
+  } catch (_) {}
+}
+
+function popLayer() {
+  const top = layerStack.pop();
+  if (top && top.onClose) top.onClose();
+  if (!layerStack.length) document.documentElement.classList.remove("layer-open");
+}
+
+function requestCloseTop() {
+  if (!layerStack.length) return;
+  if (history.state && history.state.appLayer) history.back();
+  else popLayer();
+}
+
+function isTopLayer(el) {
+  return layerStack.length > 0 && layerStack[layerStack.length - 1].el === el;
+}
+
+window.addEventListener("popstate", () => {
+  if (layerStack.length) popLayer();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && layerStack.length) requestCloseTop();
+});
+
+function enableSwipeDown(handle, panel, onClose) {
+  let y0 = null;
+  let dy = 0;
+  handle.addEventListener("touchstart", (e) => {
+    y0 = e.touches[0].clientY;
+    dy = 0;
+    panel.style.transition = "none";
+  }, { passive: true });
+  handle.addEventListener("touchmove", (e) => {
+    if (y0 == null) return;
+    dy = Math.max(0, e.touches[0].clientY - y0);
+    panel.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  handle.addEventListener("touchend", () => {
+    panel.style.transition = "";
+    panel.style.transform = "";
+    if (dy > 90) onClose();
+    y0 = null;
+  });
+}
+
+// Bottom sheet (full-height card on phones, centred dialog on desktop).
+function openSheet({ title, body, onSeg }) {
+  const layer = document.createElement("div");
+  layer.className = "app-sheet-layer";
+  layer.innerHTML = `
+    <div class="app-sheet-backdrop"></div>
+    <section class="app-sheet" role="dialog" aria-modal="true">
+      <header class="app-sheet-head">
+        <span class="app-sheet-handle" aria-hidden="true"></span>
+        <div class="app-sheet-title">${title}</div>
+        <button type="button" class="app-sheet-close" aria-label="Close">${ICONS.x}</button>
+      </header>
+      <div class="app-sheet-body">${body}</div>
+    </section>`;
+  document.body.appendChild(layer);
+  const close = () => requestCloseTop();
+  layer.querySelector(".app-sheet-backdrop").addEventListener("click", close);
+  layer.querySelector(".app-sheet-close").addEventListener("click", close);
+  enableSwipeDown(layer.querySelector(".app-sheet-head"), layer.querySelector(".app-sheet"), close);
+
+  layer.addEventListener("click", (e) => {
+    const segBtn = e.target.closest(".app-seg-btn");
+    if (segBtn) {
+      const seg = segBtn.closest(".app-seg");
+      seg.querySelectorAll(".app-seg-btn").forEach((b) => b.classList.toggle("is-active", b === segBtn));
+      if (onSeg) onSeg(seg.dataset.seg, segBtn.dataset.segKey, layer);
+      return;
+    }
+    if (e.target.closest(".play-all")) {
+      openClipViewer(layer._clips || [], 0);
+      return;
+    }
+    const clipEl = e.target.closest("[data-clip-idx]");
+    if (clipEl) openClipViewer(layer._clips || [], Number(clipEl.dataset.clipIdx));
+  });
+
+  pushLayer(layer, () => {
+    layer.classList.remove("is-open");
+    setTimeout(() => layer.remove(), 300);
+  });
+  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add("is-open")));
+  return layer;
+}
+
+function segmentedHtml(name, items, active) {
+  return `<div class="app-seg" role="tablist" data-seg="${name}">${items
+    .map(([k, label]) => `<button type="button" role="tab" class="app-seg-btn${k === active ? " is-active" : ""}" data-seg-key="${k}">${label}</button>`)
+    .join("")}</div>`;
+}
+
+/* ---- Goals ---- */
+function goalItemFromRow(r, side) {
+  // Goal number within this game for this side (the Nth GoalsFor / GoalsAgainst row of the game).
+  const sameGame = ((side === "for" ? state.data?.goalsFor : state.data?.goalsAgainst) || []).filter((x) => x.game === r.game);
+  const goalNo = sameGame.indexOf(r) + 1 || null;
+  const byNum = (a, b) => (Number(a) || 999) - (Number(b) || 999) || a.localeCompare(b);
+  const fwd = ["forward1", "forward2", "forward3"].map((k) => cleanNum(r[k])).filter(Boolean).sort(byNum);
+  const def = ["defence1", "defence2"].map((k) => cleanNum(r[k])).filter(Boolean).sort(byNum);
+  const onIce = [...fwd, ...def];
+  return {
+    side,
+    game: r.game,
+    opp: r.opponent || "",
+    type: goalTypeAbbr(r.goalType),
+    typeFull: r.goalType || "",
+    scorer: side === "for" ? cleanNum(r.goal) : "",
+    assists: side === "for" ? [r.assist1, r.assist2].map(cleanNum).filter(Boolean) : [],
+    onIce,
+    goalNo,
+    onIceF: fwd,
+    onIceD: def,
+    clipUrl: safeClipUrl(r.clipUrl)
+  };
+}
+
+function gameGoalItems(gameId) {
+  const f = (state.data?.goalsFor || []).filter((r) => r.game === gameId).map((r) => goalItemFromRow(r, "for"));
+  const a = (state.data?.goalsAgainst || []).filter((r) => r.game === gameId).map((r) => goalItemFromRow(r, "against"));
+  return { f, a };
+}
+
+function goalWho(g) {
+  return g.side === "for" ? (g.scorer ? `#${g.scorer}` : "Goal") : `${titleCase(g.opp)} goal`;
+}
+
+function goalAssists(g) {
+  if (g.side !== "for") return "Against";
+  return g.assists.length ? `Assists: ${g.assists.map((n) => `#${n}`).join(", ")}` : "Unassisted";
+}
+
+const GOAL_TYPE_LONG = {
+  PP: "Power-<br>Play",
+  EV: "Even-<br>Strength",
+  SH: "Short-<br>Handed",
+  EN: "Empty-<br>Net",
+  PS: "Penalty-<br>Shot"
+};
+
+function goalCardHtml(g, clipIdx, opts = {}) {
+  const hasClip = clipIdx >= 0;
+  const meta = opts.showGame
+    ? `<div class="goal-meta">${escapeHtml(displayGameId(g.game))} · vs ${escapeHtml(titleCase(g.opp))}${opts.role ? ` · <b>${escapeHtml(opts.role(g))}</b>` : ""}</div>`
+    : "";
+  // On ice: forwards (F, F, F) then defence (D, D), each in number order.
+  // Everyone on the ice gets a grey pill; players who got an assist get a pink pill.
+  const assisters = new Set(g.assists);
+  const chip = (n) => `<span class="ice-chip${assisters.has(n) ? " is-assist" : ""}">${escapeHtml(n)}</span>`;
+  const chips = g.onIce.length
+    ? `<div class="goal-ice${opts.circleAssists ? " circle-assists" : ""}">${g.onIceF.map((n) => chip(n, false)).join("")}${
+        g.onIceF.length && g.onIceD.length ? '<span class="ice-sep" aria-hidden="true"></span>' : ""
+      }${g.onIceD.map((n) => chip(n, true)).join("")}</div>`
+    : "";
+  const play = hasClip
+    ? `<span class="goal-play" aria-hidden="true">${ICONS.play}</span>`
+    : `<span class="goal-noclip">No clip</span>`;
+  return `
+    <div class="goal-card goal-${g.side}${hasClip ? " has-clip" : ""}"${hasClip ? ` data-clip-idx="${clipIdx}" role="button" tabindex="0" aria-label="Play goal clip"` : ""}>
+      <span class="goal-badge badge-${g.type.toLowerCase()}${opts.longType ? " is-long" : ""}" title="${escapeHtml(g.typeFull)}">${opts.longType ? GOAL_TYPE_LONG[g.type] || g.type : g.type}</span>
+      <div class="goal-info">
+        <div class="goal-who">${escapeHtml(goalWho(g))}</div>
+        <div class="goal-ast">${escapeHtml(goalAssists(g))}</div>
+        ${meta}${chips}
+      </div>
+      ${play}
+    </div>`;
+}
+
+function playAllHtml(clips) {
+  return clips.length
+    ? `<button type="button" class="play-all">${ICONS.play}<span>Play all ${plural(clips.length, "clip")}</span></button>`
+    : "";
+}
+
+/* ---- Game cards (mobile Game Details) ---- */
+function ensureGameCardsContainer() {
+  if (gameCardsContainer) return gameCardsContainer;
+  const tableWrap = els.tableBody ? els.tableBody.closest(".table-wrap") : null;
+  if (!tableWrap || !tableWrap.parentNode) return null;
+  gameCardsContainer = document.createElement("div");
+  gameCardsContainer.id = "game-cards";
+  gameCardsContainer.className = "game-cards hidden";
+  tableWrap.parentNode.insertBefore(gameCardsContainer, tableWrap.nextSibling);
+  gameCardsContainer.addEventListener("click", (e) => {
+    const c = gameCardsContainer;
+    const segBtn = e.target.closest(".app-seg-btn, .chip-btn");
+    if (segBtn) {
+      const group = segBtn.closest("[data-seg]");
+      const key = group.dataset.seg;
+      if (key === "scoringSide") state.mobileScoringSide = segBtn.dataset.segKey;
+      if (key === "goalieFilter") state.mobileGoalie = segBtn.dataset.segKey;
+      renderGameCardsView();
+      return;
+    }
+    if (e.target.closest(".play-all")) {
+      openClipViewer(c._clips || [], 0);
+      return;
+    }
+    const clipEl = e.target.closest("[data-clip-idx]");
+    if (clipEl) {
+      openClipViewer(c._clips || [], Number(clipEl.dataset.clipIdx));
+      return;
+    }
+    const card = e.target.closest("[data-open-game]");
+    if (card) openGameSheet(card.dataset.openGame);
+  });
+  return gameCardsContainer;
+}
+
+function resultChipHtml(res) {
+  const r = String(res || "").toUpperCase();
+  return `<span class="res-chip res-${r.toLowerCase() || "none"}">${escapeHtml(r || "-")}</span>`;
+}
+
+function renderGameCardsView() {
+  const c = ensureGameCardsContainer();
+  syncSpecialViewsVisibility();
+  if (!c) return;
+  c._clips = [];
+  c.dataset.view = state.activeTab;
+  if (state.activeTab === "summary") return renderSummaryCards(c);
+  if (state.activeTab === "scoring") return renderScoringCards(c);
+  if (state.activeTab === "goalies") return renderGoalieCards(c);
+  const rows = buildGameDetailsRows(state.data).slice().reverse(); // newest first
+  if (!rows.length) {
+    c.innerHTML = `<p class="app-empty">No games played yet.</p>`;
+    return;
+  }
+  c.innerHTML = rows
+    .map((r) => {
+      const [us, them] = scoreParts(r.score);
+      const { f, a } = gameGoalItems(r.game);
+      const clips = [...f, ...a].filter((g) => g.clipUrl).length;
+      return `
+      <button type="button" class="gcard" data-game="${escapeHtml(r.game)}" data-open-game="${escapeHtml(r.game)}" aria-label="Game ${escapeHtml(displayGameId(r.game))} versus ${escapeHtml(r.vs)}, ${escapeHtml(r.result)} ${escapeHtml(r.score)}">
+        <div class="gcard-top"><span class="gcard-id">${gameCellHtml(r.game)}</span>${resultChipHtml(r.result)}</div>
+        <div class="gcard-main">
+          <div class="gcard-team">${bigLogoHtml(teamName())}<span>${escapeHtml(teamName())}</span></div>
+          <div class="gcard-score"><b>${us}</b><i>–</i><b>${them}</b></div>
+          <div class="gcard-team">${bigLogoHtml(r.vs)}<span>${escapeHtml(titleCase(r.vs))}</span></div>
+        </div>
+        <div class="gcard-foot">
+          ${clips ? `<span class="gcard-clips">${ICONS.play}${plural(clips, "goal clip")}</span>` : `<span>No goal clips</span>`}
+          <span class="gcard-chev">${ICONS.next}</span>
+        </div>
+      </button>`;
+    })
+    .join("");
+}
+
+
+/* ---- Mobile card views: Summary, Scoring, Goalies ---- */
+function pairNums(v) {
+  const n = String(v ?? "").match(/\d+/g) || [];
+  return n.length >= 2 ? [Number(n[0]), Number(n[1])] : null;
+}
+
+function diffChipHtml(v) {
+  const s = String(v ?? "").trim();
+  if (!s) return "";
+  const n = Number(s.replace("+", ""));
+  const cls = n > 0 ? "pos" : n < 0 ? "neg" : "zero";
+  return `<span class="diff-chip diff-${cls}">${escapeHtml(n > 0 && !s.startsWith("+") ? `+${s}` : s)}</span>`;
+}
+
+function compareBarHtml(label, pair, diff) {
+  if (!pair) return "";
+  const [us, them] = pair;
+  const pct = us + them > 0 ? Math.round((us / (us + them)) * 100) : 50;
+  return `
+    <div class="cmp">
+      <div class="cmp-head"><span>${label}</span>${diffChipHtml(diff)}</div>
+      <div class="cmp-row">
+        <b class="cmp-us">${us}</b>
+        <div class="cmp-bar"><i style="width:${pct}%"></i></div>
+        <b class="cmp-them">${them}</b>
+      </div>
+    </div>`;
+}
+
+function statTile(value, label) {
+  return `<div class="pp-tile"><b>${escapeHtml(value)}</b><span>${escapeHtml(label)}</span></div>`;
+}
+
+function renderSummaryCards(c) {
+  const games = (Array.isArray(state.data?.summary) ? state.data.summary : []).filter(isValidSummaryRow);
+  if (!games.length) {
+    c.innerHTML = `<p class="app-empty">No games played yet.</p>`;
+    return;
+  }
+  let sf = 0, sa = 0, fw = 0, fl = 0, n = 0;
+  for (const g of games) {
+    const s = pairNums(g.shots);
+    const f = pairNums(g.faceoffs);
+    if (s) { sf += s[0]; sa += s[1]; n += 1; }
+    if (f) { fw += f[0]; fl += f[1]; }
+  }
+  const avg = (x) => (n ? (x / n).toFixed(1) : "-");
+  const foPct = fw + fl > 0 ? `${((fw / (fw + fl)) * 100).toFixed(1)}%` : "-";
+  const header = `
+    <div class="sum-head">
+      <div class="sum-title">Per game averages</div>
+      <div class="pp-tiles three">${statTile(avg(sf), "Shots for")}${statTile(avg(sa), "Shots against")}${statTile(foPct, "Faceoff %")}</div>
+    </div>`;
+  const cards = games
+    .slice()
+    .reverse()
+    .map((g) => {
+      const { result, score } = parseGameResultAndScore(g.result);
+      return `
+      <button type="button" class="sum-card" data-open-game="${escapeHtml(g.game)}">
+        <div class="sum-top">
+          <span class="gcard-id">${gameCellHtml(g.game)}</span>
+          <span class="sum-opp"><span>vs ${escapeHtml(titleCase(g.opponent))}</span>${bigLogoHtml(g.opponent, "sm", true)}</span>
+          <span class="sum-res">${resultChipHtml(result)}<b>${escapeHtml(score)}</b></span>
+        </div>
+        ${compareBarHtml("Shots", pairNums(g.shots), g.shotsDiff)}
+        ${compareBarHtml("Faceoffs", pairNums(g.faceoffs), g.foDiff)}
+      </button>`;
+    })
+    .join("");
+  c.innerHTML = `${header}<div class="cmp-legend"><span><i class="lg-us"></i>${escapeHtml(teamName())}</span><span><i class="lg-them"></i>Opponent</span></div>${cards}`;
+}
+
+function renderScoringCards(c) {
+  const side = state.mobileScoringSide === "against" ? "against" : "for";
+  const rowsFor = state.data?.goalsFor || [];
+  const rowsAg = state.data?.goalsAgainst || [];
+  const rows = side === "for" ? rowsFor : rowsAg;
+  const items = rows.map((r) => goalItemFromRow(r, side));
+  const clips = items.filter((g) => g.clipUrl);
+  c._clips = clips;
+
+  const types = {};
+  for (const g of items) types[g.type] = (types[g.type] || 0) + 1;
+  const typeChips = ["EV", "PP", "SH", "EN", "PS"]
+    .filter((t) => types[t])
+    .map((t) => `<span class="type-count"><span class="goal-badge badge-${t.toLowerCase()}">${t}</span>${types[t]}</span>`)
+    .join("");
+
+  const byGame = new Map();
+  for (const g of items) {
+    if (!byGame.has(g.game)) byGame.set(g.game, []);
+    byGame.get(g.game).push(g);
+  }
+  const groups = [...byGame.entries()]
+    .reverse()
+    .map(([gameId, list]) => {
+      const opp = list[0].opp;
+      return `
+      <div class="goal-group">
+        <button type="button" class="goal-group-head" data-open-game="${escapeHtml(gameId)}">
+          <span class="gcard-id">${gameCellHtml(gameId)}</span>
+          <span class="ggh-opp">vs ${escapeHtml(titleCase(opp))}</span>${bigLogoHtml(opp, "sm", true)}
+          <span class="ggh-count">${plural(list.length, "goal")}</span>${ICONS.next}
+        </button>
+        ${list.map((g) => goalCardHtml(g, clips.indexOf(g), { longType: true })).join("")}
+      </div>`;
+    })
+    .join("");
+
+  c.innerHTML = `
+    ${segmentedHtml("scoringSide", [["for", `Goals For · ${rowsFor.length}`], ["against", `Goals Against · ${rowsAg.length}`]], side)}
+    ${typeChips ? `<div class="type-counts">${typeChips}</div>` : ""}
+    ${playAllHtml(clips)}
+    ${groups || `<p class="app-empty">No goals ${side === "for" ? "scored" : "against"} yet.</p>`}`;
+}
+
+function svBarHtml(sv, ga) {
+  const shots = (Number(sv) || 0) + (Number(ga) || 0);
+  const pct = shots ? (Number(sv) || 0) / shots : 0;
+  return `<div class="sv-bar"><i style="width:${Math.round(pct * 100)}%"></i></div>`;
+}
+
+function renderGoalieCards(c) {
+  const filter = GOALIE_NUMBERS.includes(state.mobileGoalie) ? state.mobileGoalie : "all";
+  const season = state.data?.goalieSeasonTotals || [];
+  const tiles = season
+    .map(
+      (g) => `
+      <div class="gk-card">
+        <span class="pp-num gk-num">${escapeHtml(g.goalie)}</span>
+        <div class="gk-main"><b>${escapeHtml(g.svPct)}</b><span>Save %</span></div>
+        <div class="gk-stats"><span><b>${g.gp}</b> GP</span><span><b>${g.sv}</b> SV</span><span><b>${g.ga}</b> GA</span></div>
+      </div>`
+    )
+    .join("");
+
+  const games = (state.data?.goalieGameByGame || [])
+    .filter((r) => (filter === "all" ? true : String(r[`g${filter}Sv`] ?? "") !== ""))
+    .slice()
+    .reverse();
+
+  const cards = games
+    .map((r) => {
+      const lines = GOALIE_NUMBERS.filter((num) => (filter === "all" || filter === num) && String(r[`g${num}Sv`] ?? "") !== "")
+        .map(
+          (num) => `
+          <div class="gk-line">
+            <span class="gk-chip">#${escapeHtml(num)}</span>
+            <div class="gk-line-main">
+              <div class="gk-line-nums"><span><b>${escapeHtml(r[`g${num}Sv`])}</b> saves</span><span><b>${escapeHtml(r[`g${num}Ga`])}</b> GA</span><b class="gk-pct">${escapeHtml(r[`g${num}SvPct`])}</b></div>
+              ${svBarHtml(r[`g${num}Sv`], r[`g${num}Ga`])}
+            </div>
+          </div>`
+        )
+        .join("");
+      return `
+      <button type="button" class="sum-card" data-open-game="${escapeHtml(r.game)}">
+        <div class="sum-top">
+          <span class="gcard-id">${gameCellHtml(r.game)}</span>
+          <span class="sum-opp"><span>vs ${escapeHtml(titleCase(r.opponent))}</span>${bigLogoHtml(r.opponent, "sm", true)}</span>
+          <span class="sum-res">${resultChipHtml(r.result)}<b>${escapeHtml(r.score)}</b></span>
+        </div>
+        ${lines || `<p class="app-empty sm">No goalie stats recorded.</p>`}
+      </button>`;
+    })
+    .join("");
+
+  const chips = `<div class="chip-row" data-seg="goalieFilter">${[["all", "All goalies"], ...GOALIE_NUMBERS.map((n) => [n, `#${n}`])]
+    .map(([k, l]) => `<button type="button" class="chip-btn${k === filter ? " is-active" : ""}" data-seg-key="${k}">${l}</button>`)
+    .join("")}</div>`;
+
+  c.innerHTML = `
+    <h3 class="app-h3">Season totals</h3>
+    <div class="gk-season">${tiles}</div>
+    <h3 class="app-h3">Game by game</h3>
+    ${chips}
+    ${cards || `<p class="app-empty">No games for this goalie yet.</p>`}`;
+}
+
+/* ---- Game sheet ---- */
+function ccGameEntry(gameId) {
+  return (state.data?.coachesCorner?.games || []).find((g) => g.game === gameId) || null;
+}
+
+const PLAYER_VIEWS = {
+  scoring: { cols: [["g", "G"], ["a", "A"], ["pts", "PTS"], ["plusMinus", "+/-"], ["pim", "PIM"]], sort: "pts" },
+  shots: { cols: [["sog", "SOG"], ["sog1st", "1st"], ["sog2nd", "2nd"], ["sog3rd", "3rd"], ["ppSog", "PP"]], sort: "sog" },
+  faceoffs: { cols: [["fow", "FOW"], ["fol", "FOL"], ["fot", "FOT"], ["foPct", "FO%"]], sort: "fow" }
+};
+
+// Compact per-game player table. Every column header sorts (tap again to flip the order).
+// Faceoffs only lists players who took at least one faceoff.
+function miniTableHtml(rows, view, sortKey, asc) {
+  const v = PLAYER_VIEWS[view] || PLAYER_VIEWS.scoring;
+  const key = sortKey || v.sort;
+  const dirAsc = typeof asc === "boolean" ? asc : key === "player";
+  const val = (r, k) => {
+    const n = parseSortableNumber(k === "player" ? cleanNum(r[k]) : r[k]);
+    return Number.isNaN(n) ? -Infinity : n;
+  };
+  let list = [...rows];
+  if (view === "faceoffs") list = list.filter((r) => !r.absent && (Number(r.fot) || 0) > 0);
+  // Scoring / Shots: if every number in the table is 0 (or blank), show a message instead.
+  const allZero = view !== "faceoffs" && list.every((r) => v.cols.every(([k]) => !(Number(String(r[k] ?? "").replace("%", "")) || 0)));
+  if (list.length && allZero) return `<p class="app-empty">No stats recorded for this game.</p>`;
+  if (!list.length) {
+    return `<p class="app-empty">${view === "faceoffs" ? "No stats recorded for this game." : "No player stats recorded."}</p>`;
+  }
+  list.sort((a, b) => {
+    if (a.absent !== b.absent) return a.absent ? 1 : -1;
+    const d = dirAsc ? val(a, key) - val(b, key) : val(b, key) - val(a, key);
+    return d || val(b, "pts") - val(a, "pts") || val(a, "player") - val(b, "player");
+  });
+  const cols = [["player", "#"], ...v.cols];
+  const head = cols
+    .map(([k, l]) => {
+      const on = k === key;
+      return `<th data-mini-sort="${k}"${on ? ' class="sorted-col"' : ""}>${l}${on ? `<span class="mini-arrow">${dirAsc ? "▲" : "▼"}</span>` : ""}</th>`;
+    })
+    .join("");
+  return `
+    <div class="app-mini-wrap">
+      <table class="game-subtable app-mini-table" data-view="${view}" data-sort="${key}" data-asc="${dirAsc}">
+        <thead><tr>${head}</tr></thead>
+        <tbody>${list
+          .map((r) => {
+            const n = cleanNum(r.player);
+            return `<tr data-player="${escapeHtml(n)}"${r.absent ? ' class="is-absent"' : ""}>${cols
+              .map(([k]) => `<td${k === key ? ' class="sorted-col"' : ""}>${escapeHtml(k === "player" ? n : r[k] ?? "")}</td>`)
+              .join("")}</tr>`;
+          })
+          .join("")}</tbody>
+      </table>
+    </div>`;
+}
+
+function leaderHtml(label, r, value, sub) {
+  if (!r) return "";
+  return `<div class="leader"><span class="leader-label">${label}</span><span class="leader-num">#${escapeHtml(cleanNum(r.player))}</span><span class="leader-val">${escapeHtml(value)}</span>${sub ? `<span class="leader-sub">${escapeHtml(sub)}</span>` : ""}</div>`;
+}
+
+function gamePlayersHtml(gameId) {
+  const rows = getGamePlayerRows(state.data, gameId);
+  if (!rows.length) return `<p class="app-empty">No player stats recorded for this game.</p>`;
+  const played = rows.filter((r) => !r.absent);
+  const num = (x) => Number(x) || 0;
+  const top = (key, filt = () => true) =>
+    played.filter((r) => filt(r) && num(r[key]) > 0).sort((a, b) => num(b[key]) - num(a[key]) || num(b.g) - num(a.g))[0];
+  const p = top("pts");
+  const s = top("sog");
+  const fo = top("fow", (r) => num(r.fot) > 0);
+  const leaders = [
+    leaderHtml("Points", p, p ? `${p.pts} PTS` : "", p ? `${p.g} G · ${p.a} A` : ""),
+    leaderHtml("Shots", s, s ? `${s.sog} SOG` : ""),
+    leaderHtml("Faceoffs", fo, fo ? `${fo.fow} won` : "", fo ? `${fo.foPct}` : "")
+  ].join("");
+  return `
+    ${leaders ? `<div class="leaders">${leaders}</div>` : ""}
+    ${segmentedHtml("pview", [["scoring", "Scoring"], ["shots", "Shots"], ["faceoffs", "Faceoffs"]], "scoring")}
+    <div class="pv-table" data-game="${escapeHtml(gameId)}">${miniTableHtml(rows, "scoring")}</div>`;
+}
+
+function gameNotesHtml(gameId) {
+  const g = ccGameEntry(gameId);
+  if (!g) return `<p class="app-empty">No coach's notes for this game yet.</p>`;
+  return `
+    <div class="cc-box app-note"><h4 class="cc-box-heading cc-heading-takeaways">Key Points &amp; Coaching Takeaways</h4>${renderBulletList(g.keyPointsAndTakeaways)}</div>
+    <div class="cc-box app-note"><h4 class="cc-box-heading cc-heading-practice">Practice &amp; Tactical Focus</h4>${renderBulletList(g.practiceAndTacticalFocus)}</div>`;
+}
+
+function gameGoalsHtml(items, opp, clips) {
+  const { f, a } = items;
+  if (!f.length && !a.length) return `<p class="app-empty">No stats recorded for this game.</p>`;
+  const card = (g) => goalCardHtml(g, clips.indexOf(g));
+  return `
+    ${playAllHtml(clips)}
+    <h3 class="app-h3">${escapeHtml(teamName())} goals <span>${f.length}</span></h3>
+    ${f.map(card).join("") || `<p class="app-empty sm">None</p>`}
+    <h3 class="app-h3">${escapeHtml(titleCase(opp))} goals <span>${a.length}</span></h3>
+    ${a.map(card).join("") || `<p class="app-empty sm">None</p>`}`;
+}
+
+function openGameSheet(gameId) {
+  const row = buildGameDetailsRows(state.data).find((r) => r.game === gameId);
+  if (!row) return;
+  const [us, them] = scoreParts(row.score);
+  const items = gameGoalItems(gameId);
+  const clips = [...items.f, ...items.a].filter((g) => g.clipUrl);
+
+  const paneHtml = (key) =>
+    key === "players" ? gamePlayersHtml(gameId) : key === "notes" ? gameNotesHtml(gameId) : gameGoalsHtml(items, row.vs, clips);
+
+  const body = `
+    <div class="gs-score">
+      <div class="gs-team">${bigLogoHtml(teamName(), "lg")}<span>${escapeHtml(teamName())}</span></div>
+      <div class="gs-mid"><div class="gs-nums">${us}<i>–</i>${them}</div>${resultChipHtml(row.result)}</div>
+      <div class="gs-team">${bigLogoHtml(row.vs, "lg")}<span>${escapeHtml(titleCase(row.vs))}</span></div>
+    </div>
+    ${segmentedHtml("game", [["goals", "Goals"], ["players", "Players"], ["notes", "Notes"]], "goals")}
+    <div class="gs-pane">${paneHtml("goals")}</div>`;
+
+  const layer = openSheet({
+    title: `${escapeHtml(displayGameId(gameId))} · vs ${escapeHtml(titleCase(row.vs))}`,
+    body,
+    onSeg: (seg, key, lyr) => {
+      if (seg === "game") {
+        lyr.querySelector(".gs-pane").innerHTML = paneHtml(key);
+      } else if (seg === "pview") {
+        const box = lyr.querySelector(".pv-table");
+        if (box) box.innerHTML = miniTableHtml(getGamePlayerRows(state.data, gameId), key);
+      }
+    }
+  });
+  layer._clips = clips;
+
+  // Sort the Players tables by tapping a column header.
+  layer.addEventListener("click", (e) => {
+    const th = e.target.closest("th[data-mini-sort]");
+    if (!th) return;
+    const table = th.closest("table.app-mini-table");
+    const box = th.closest(".pv-table");
+    if (!table || !box) return;
+    const key = th.dataset.miniSort;
+    const asc = table.dataset.sort === key ? table.dataset.asc !== "true" : key === "player";
+    box.innerHTML = miniTableHtml(getGamePlayerRows(state.data, gameId), table.dataset.view, key, asc);
+  });
+}
+
+/* ---- In-site goal clip player ---- */
+function openClipViewer(clips, start = 0) {
+  if (!clips || !clips.length) return;
+  let i = Math.max(0, Math.min(Number(start) || 0, clips.length - 1));
+  const layer = document.createElement("div");
+  layer.className = "clip-viewer";
+  layer.setAttribute("role", "dialog");
+  layer.setAttribute("aria-modal", "true");
+  layer.innerHTML = `
+    <div class="cv-top">
+      <span class="cv-count"></span>
+      <button type="button" class="cv-close" aria-label="Close">${ICONS.x}</button>
+    </div>
+    <div class="cv-stage"></div>
+    <div class="cv-caption"></div>
+    <div class="cv-dots"></div>
+    <div class="cv-nav">
+      <button type="button" class="cv-prev" aria-label="Previous goal">${ICONS.prev}</button>
+      <a class="cv-open" target="_blank" rel="noopener noreferrer">Open in Drive</a>
+      <button type="button" class="cv-next" aria-label="Next goal">${ICONS.next}</button>
+    </div>`;
+  const stage = layer.querySelector(".cv-stage");
+  const caption = layer.querySelector(".cv-caption");
+  const count = layer.querySelector(".cv-count");
+  const dots = layer.querySelector(".cv-dots");
+  const prev = layer.querySelector(".cv-prev");
+  const next = layer.querySelector(".cv-next");
+  const open = layer.querySelector(".cv-open");
+
+  const show = () => {
+    const g = clips[i];
+    // A fresh iframe per clip, so switching clips never adds browser history entries
+    // (the phone's Back button should close the player, not step through videos).
+    const frame = document.createElement("iframe");
+    frame.className = "cv-frame";
+    frame.title = "Goal clip";
+    frame.allow = "autoplay; fullscreen";
+    frame.allowFullscreen = true;
+    frame.src = drivePreviewUrl(g.clipUrl) || "about:blank";
+    stage.replaceChildren(frame);
+    open.href = g.clipUrl;
+    count.textContent = clips.length > 1 ? `Goal ${i + 1} of ${clips.length}` : "Goal clip";
+    const no = g.goalNo ? ` ${g.goalNo}` : "";
+    const gameLine = `${escapeHtml(displayGameId(g.game))} vs ${escapeHtml(titleCase(g.opp))}`;
+    caption.innerHTML =
+      g.side === "for"
+        ? `
+      <div class="cv-line"><span class="goal-badge badge-${g.type.toLowerCase()}">${g.type}</span><strong>${escapeHtml(goalWho(g))}</strong><span class="cv-goalno">(${escapeHtml(teamName())} goal${no})</span></div>
+      <div class="cv-sub">${escapeHtml(goalAssists(g))}</div>
+      <div class="cv-sub">${gameLine}</div>`
+        : `
+      <div class="cv-line"><span class="goal-badge badge-${g.type.toLowerCase()}">${g.type}</span><strong>${escapeHtml(titleCase(g.opp))} goal${no}</strong></div>
+      <div class="cv-sub">Against · ${gameLine}</div>`;
+    prev.disabled = i === 0;
+    next.disabled = i === clips.length - 1;
+    dots.innerHTML = clips.length > 1 ? clips.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("") : "";
+  };
+  const go = (d) => {
+    const n = i + d;
+    if (n < 0 || n >= clips.length) return;
+    i = n;
+    show();
+  };
+
+  prev.addEventListener("click", () => go(-1));
+  next.addEventListener("click", () => go(1));
+  layer.querySelector(".cv-close").addEventListener("click", () => requestCloseTop());
+
+  // Swipe left/right anywhere outside the video itself.
+  let x0 = null;
+  layer.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  layer.addEventListener("touchend", (e) => {
+    if (x0 == null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) go(dx < 0 ? 1 : -1);
+    x0 = null;
+  });
+  const onKey = (e) => {
+    if (!isTopLayer(layer)) return;
+    if (e.key === "ArrowRight") go(1);
+    if (e.key === "ArrowLeft") go(-1);
+  };
+  document.addEventListener("keydown", onKey);
+
+  document.body.appendChild(layer);
+  pushLayer(layer, () => {
+    stage.replaceChildren();
+    document.removeEventListener("keydown", onKey);
+    layer.classList.remove("is-open");
+    setTimeout(() => layer.remove(), 250);
+  });
+  show();
+  requestAnimationFrame(() => requestAnimationFrame(() => layer.classList.add("is-open")));
+}
+
+/* ---- Player profile ---- */
+function pointsChartHtml(games) {
+  if (!games.length) return `<p class="app-empty sm">No games played.</p>`;
+  const bw = 22;
+  const gap = 9;
+  const h = 120;
+  const top = 18;
+  const bottom = 22;
+  const num = (x) => Number(x) || 0;
+  const max = Math.max(3, ...games.map((r) => num(r.g) + num(r.a)));
+  const unit = (h - top - bottom) / max;
+  const base = h - bottom;
+  const W = games.length * (bw + gap) + gap;
+  const bars = games
+    .map((r, i) => {
+      const x = gap + i * (bw + gap);
+      const gh = num(r.g) * unit;
+      const ah = num(r.a) * unit;
+      const tot = num(r.g) + num(r.a);
+      return `<g>
+        ${gh ? `<rect class="bar-g" x="${x}" y="${base - gh}" width="${bw}" height="${gh}" rx="3"/>` : ""}
+        ${ah ? `<rect class="bar-a" x="${x}" y="${base - gh - ah}" width="${bw}" height="${ah}" rx="3"/>` : ""}
+        ${tot ? `<text class="bar-val" x="${x + bw / 2}" y="${base - gh - ah - 4}">${tot}</text>` : `<rect class="bar-zero" x="${x}" y="${base - 2}" width="${bw}" height="2" rx="1"/>`}
+        <text class="bar-lbl" x="${x + bw / 2}" y="${h - 6}">${escapeHtml(displayGameId(r.game))}</text>
+      </g>`;
+    })
+    .join("");
+  return `
+    <div class="pp-chart-wrap"><svg class="pp-chart" viewBox="0 0 ${W} ${h}" width="${W}" height="${h}" role="img" aria-label="Points by game">
+      <line class="bar-base" x1="0" y1="${base}" x2="${W}" y2="${base}"/>${bars}</svg></div>
+    <div class="pp-legend"><span><i class="lg-g"></i>Goals</span><span><i class="lg-a"></i>Assists</span></div>`;
+}
+
+function openPlayerSheet(rawNum) {
+  const num = cleanNum(rawNum);
+  const tot = (state.data?.playerSeasonTotals || []).find((p) => cleanNum(p.player) === num);
+  if (!tot) return;
+  const games = (state.data?.gameDetails || []).filter((r) => cleanNum(r.player) === num && !r.absent);
+  const isD = DEFENCE_NUMBERS.includes(num);
+
+  const involved = (state.data?.goalsFor || [])
+    .filter((r) => [r.goal, r.assist1, r.assist2].map(cleanNum).includes(num))
+    .map((r) => goalItemFromRow(r, "for"));
+  const clips = involved.filter((g) => g.clipUrl);
+  const role = (g) => (g.scorer === num ? "Goal" : "Assist");
+
+  const tiles = [["G", tot.g], ["A", tot.a], ["PTS", tot.pts], ["+/-", tot.plusMinus], ["PIM", tot.pim], ["SOG", tot.sog], ["FOT", tot.fot], ["FO%", tot.foPct]];
+  const body = `
+    <div class="pp-hero">
+      <span class="pp-num${isD ? " is-d" : ""}">${escapeHtml(num)}</span>
+      <div><div class="pp-pos">${isD ? "Defence" : "Forward"}</div><div class="pp-sub">${plural(Number(tot.gp) || 0, "game")} played</div></div>
+    </div>
+    <div class="pp-tiles">${tiles.map(([l, v]) => `<div class="pp-tile"><b>${escapeHtml(v)}</b><span>${l}</span></div>`).join("")}</div>
+    ${isMobileViewport() ? "" : `<h3 class="app-h3">Points by game</h3>${pointsChartHtml(games)}`}
+    <h3 class="app-h3">Goals &amp; assists <span>${involved.length}</span></h3>
+    ${playAllHtml(clips)}
+    ${involved.length ? involved.map((g) => goalCardHtml(g, clips.indexOf(g), { showGame: true, role, longType: true, circleAssists: true })).join("") : `<p class="app-empty sm">No points yet.</p>`}`;
+
+  const layer = openSheet({ title: `Player #${escapeHtml(num)}`, body });
+  layer._clips = clips;
+}
+
+/* ---- Bottom tab bar, tap hint ---- */
+const appTabbar = document.getElementById("app-tabbar");
+const tapHintEl = document.getElementById("tap-hint");
+const MORE_TABS = ["specialTeams", "summary", "coachesCorner"];
+
+function syncTabbar() {
+  if (appTabbar) {
+    appTabbar.querySelectorAll(".app-tab").forEach((b) => {
+      const t = b.dataset.tab;
+      const on = t === "more" ? MORE_TABS.includes(state.activeTab) : t === state.activeTab;
+      b.classList.toggle("is-active", on);
+      if (on) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
+  }
+  if (tapHintEl) tapHintEl.classList.toggle("hidden", state.activeTab !== "playerSeasonTotals");
+}
+
+if (appTabbar) {
+  appTabbar.addEventListener("click", (e) => {
+    const b = e.target.closest(".app-tab");
+    if (!b) return;
+    if (b.dataset.tab === "more") {
+      setMenuOpen(menuPanel ? menuPanel.hidden : false);
+      return;
+    }
+    setMenuOpen(false);
+    const btn = els.tabButtons.find((t) => t.dataset.tab === b.dataset.tab);
+    if (btn) btn.click();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+}
+
+// Tap a player in Season Totals to open their profile.
+if (els.tableBody) {
+  els.tableBody.addEventListener("click", (e) => {
+    if (state.activeTab !== "playerSeasonTotals") return;
+    const tr = e.target.closest("tr[data-player]");
+    if (tr) openPlayerSheet(tr.dataset.player);
+  });
+}
+
+syncTabbar();
+
+// Tapping a toggle's label (or anywhere in its column) flips the switch too.
+document.querySelectorAll(".scope-toggle-item").forEach((item) => {
+  item.addEventListener("click", (e) => {
+    if (e.target.closest(".scope-switch")) return;
+    const sw = item.querySelector(".scope-switch");
+    if (sw) sw.click();
+  });
 });
 
 decorateCoachesCornerTabButton();
