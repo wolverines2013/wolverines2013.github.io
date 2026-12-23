@@ -2778,7 +2778,7 @@ table.app-mini-table tr.is-absent td { color: #7f95cc; }
   .scope-toggle-item .scope-toggle-label, .scope-toggle-item.is-on .scope-toggle-label { color: var(--app-ink); font-size: 0.74rem; }
   .scope-toggle-item .scope-switch {
     position: relative; inset: auto; width: var(--sw-w); height: var(--sw-h); opacity: 1;
-    --sw-w: 46px; --sw-h: 26px; --switch-off-knob: #ffffff; --switch-off-knob-border: #5a76c4; --switch-off-track: var(--app-line); --switch-off-ring: #3a5bb8;
+    --sw-w: 46px; --sw-h: 26px; --switch-off-knob: #a9b8dc; --switch-off-knob-border: #5a76c4; --switch-off-track: var(--app-line); --switch-off-ring: #3a5bb8;
   }
   .scope-toggle-item:active { transform: none; }
 }
